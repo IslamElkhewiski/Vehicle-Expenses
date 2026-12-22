@@ -9,7 +9,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'sha256-BVkU96Ma+V8iRac/w9LKtbSydOV4jIdigBk/JH9oreI=' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://translate.googleapis.com https://api.mymemory.translated.net; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+    content="default-src 'self'; script-src 'self' 'sha256-6OzupgXqXndsUCCmkysWkEVBO2Cl2hCO5HlhkRNSm4w=' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://translate.googleapis.com https://api.mymemory.translated.net; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Vehicle">
@@ -1245,19 +1245,13 @@
   <div class="card">
     <div class="sec">
       <h2>Car</h2>
-      <span id="devbadge" style="font-size:12px;color:var(--mut)"></span>
-    </div>
+      </div>
     <select id="carsel" aria-label="Choose car"></select>
     <div class="car-actions">
       <button type="button" class="lnk" id="caradd">+ Add car</button>
       <button type="button" class="lnk" id="carren">Rename</button>
       <button type="button" class="lnk danger" id="cardel">Delete car</button>
-      <select id="devsel" aria-label="Device data profile" style="width:auto;height:36px;padding:0 28px 0 12px;margin:0;font-size:13px;border-radius:999px">
-        <option value="auto">Device: Auto</option>
-        <option value="mobile">Data: Phone</option>
-        <option value="desktop">Data: PC</option>
-      </select>
-    </div>
+      </div>
   </div>
 
   <div class="card hero">
@@ -1350,11 +1344,11 @@
 
       <div class="exp-dock">
         <div class="exp-label"><span>Export (Isolated by split)</span><span id="xtag" style="color:var(--ac)"></span></div>
-        <div class="exp-grid" style="grid-template-columns:1fr">
-          <button type="button" class="exp-btn primary" id="xpdf"><svg class="ico">
+        <div class="exp-grid" style="grid-template-columns:1fr 1fr">
+          <button type="button" class="exp-btn primary" id="xpdf" style="grid-column:auto;height:48px"><svg class="ico">
               <use href="#i-pdf" />
             </svg><span>Download PDF</span></button>
-          <button type="button" class="exp-btn" id="xxl" style="height:50px"><svg class="ico">
+          <button type="button" class="exp-btn" id="xxl" style="height:48px"><svg class="ico">
               <use href="#i-xls" />
             </svg><span>Excel (.xlsx)</span></button>
           <button type="button" class="exp-btn" id="xall" style="display:none">All-time PDF (current split)</button>
@@ -2379,10 +2373,13 @@
     $("reptog").onclick = function () { setReportDrawer($("repdrawer").style.display === "none"); };
     $("logl").onclick = async function (ev) { var b = ev.target.closest("[data-l]"); if (!b) return; if (await ask("Delete log line?")) { S.log.splice(parseInt(b.getAttribute("data-l"), 10), 1); save(); render(); } };
     $("lc").onclick = async function () {
-      if (!S.log.length) { tell("Log is already empty."); return; }
-      if (await ask("Clear ALL log records (" + S.log.length + ")?", false, null, "OK", "Cancel")) {
-        S.log = []; S.last = ""; save(); render(); tell("Log cleared ✓", true);
-      }
+      if (!await ask("Clear all data and logs for \"" + car().name + "\"?\nAre you sure?", false, null, "Yes", "No")) return;
+      UNDO_SNAP = { mode: "car", carId: car().id, data: JSON.parse(JSON.stringify(S)) };
+      setData(cl({ entries: [], log: [], odo: [], tr: {}, oil: { every: S.oil.every, base: null }, view: S.view }));
+      save();
+      render();
+      syncUndoBtn();
+      tell("Cleared all data & logs ✓", true);
     };
     $("bkpdf").onclick = async function () {
       var J = window.jspdf && window.jspdf.jsPDF;
@@ -2606,28 +2603,7 @@
       $("caradd").disabled = DB.cars.length >= MAX_CARS;
       var pref = "auto";
       try { pref = localStorage.getItem(DEV_PREF_KEY) || "auto"; } catch (e) {}
-      if ($("devsel")) $("devsel").value = pref;
-      if ($("devbadge")) $("devbadge").textContent = (DEV.role === "mobile" ? "Phone data" : "PC data") + " · isolated";
-    }
-    if ($("devsel")) {
-      $("devsel").onchange = function () {
-        var v = this.value;
-        try {
-          if (v === "auto") localStorage.removeItem(DEV_PREF_KEY);
-          else localStorage.setItem(DEV_PREF_KEY, v);
-        } catch (e) {}
-        DEV = getDeviceSlot();
-        KEY = DEV.key;
-        DB = loadDB();
-        S = car().d;
-        syncViewFromS();
-        translateEntries(S.entries);
-        save(true);
-        render();
-        tell("Switched data profile ✓", true);
-      };
-    }
-    function useCar(id) {
+      function useCar(id) {
       if (!DB.cars.some(function (c) { return c.id === id; })) return;
       DB.cur = id; S = car().d; syncViewFromS(); hideBackupBox();
       translateEntries(S.entries); save(true); render();
@@ -2683,7 +2659,7 @@
       S.oil.base = v; log("Last oil change set at " + num(v) + " mi"); render(); tell("Saved ✓", true);
     };
 
-    var APP_VERSION = "v2.7 · 2026-12-22 07:00 PST";
+    var APP_VERSION = "v2.8 · 2026-12-22 07:06 PST";
     function renderVersion() {
       var el = $("verinfo");
       if (el) el.textContent = "Last Version: " + APP_VERSION;
