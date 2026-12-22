@@ -9,7 +9,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'sha256-WqiuoAck9+embeho9o+n2u3DIaQbNmQgLcS4nE58csQ=' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://translate.googleapis.com https://api.mymemory.translated.net; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+    content="default-src 'self'; script-src 'self' 'sha256-V5QNiDLHnqTVEFfWEf/8XdQZWUm+XeaeNrjH3LGGfH4=' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://translate.googleapis.com https://api.mymemory.translated.net; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Vehicle">
@@ -1818,6 +1818,22 @@
         '</g></svg></div>';
     }
 
+    function svgCatDonut(st, kind) {
+      if (st.sp <= 0) return "";
+      var keys = Object.keys(st.by).sort(function (a, b) { return st.by[b] - st.by[a]; });
+      var r = 34, c = 2 * Math.PI * r, off = 0, H = Math.max(96, 20 + keys.length * 20), arcs = "", leg = "";
+      keys.forEach(function (q, i) {
+        var len = st.by[q] / st.sp * c, col = CATCOL[q] || "#64748b";
+        arcs += '<circle r="' + r + '" fill="none" stroke="' + col + '" stroke-width="14" stroke-dasharray="' + len.toFixed(1) + ' ' + c.toFixed(1) + '" stroke-dashoffset="' + (-off).toFixed(1) + '" transform="rotate(-90)"/>';
+        leg += '<rect y="' + (i * 20) + '" width="10" height="10" rx="3" fill="' + col + '"/><text x="16" y="' + (i * 20 + 9) + '">' + esc(q) + ': ' + usd(st.by[q]) + '</text>';
+        off += len;
+      });
+      return '<div class="chart-wrap"><div class="chart-title"><span>' + esc(kind) + ' by category (SVG)</span><span>' + usd(st.sp) + '</span></div>' +
+        '<svg class="svg-chart" viewBox="0 0 320 ' + H + '">' +
+        '<g transform="translate(54,' + (H / 2) + ')">' + arcs + '<text text-anchor="middle" dy="4" fill="currentColor" font-size="11.5" font-weight="700">' + usd(st.sp) + '</text></g>' +
+        '<g transform="translate(114,' + ((H - (keys.length * 20 - 10)) / 2) + ')" font-size="12" fill="currentColor">' + leg + '</g></svg></div>';
+    }
+
     function yearSeries(yr, kind) {
       var vals = [];
       for (var m = 1; m <= 12; m++) {
@@ -1893,7 +1909,7 @@
           else h += '<div class="pmrow">' + big("Operating", pv(st.spOp / mi), usd(st.spOp) + " ÷ " + mi + " mi") + big("Gas cost", pv(st.gas / mi), usd(st.gas) + " ÷ " + mi + " mi") + '</div>';
         }
         else { h += '<div class="oilnote" style="margin:0 0 12px">Save odometer readings on at least two Gas or Oil change entries for cost per mile.</div>'; }
-        if (k === "total") h += svgSplitDonut(baseSplit.spOp, baseSplit.spFx);
+        h += k === "total" ? svgSplitDonut(baseSplit.spOp, baseSplit.spFx) : svgCatDonut(st, k);
         var tm = k === "fixed" ? [["Fixed / mi", mi ? pv(st.spFx / mi) : D], ["Miles", st.miles !== null ? num(st.miles) : D], ["Odometer", cur ? num(cur) : D]] :
           [["Miles", st.miles !== null ? num(st.miles) : D], ["Odometer", cur ? num(cur) : D], ["Fill-ups", String(st.fills)], ["MPG", st.mpg !== null ? st.mpg.toFixed(1) : D], ["$/gal", st.ppg !== null ? "$" + st.ppg.toFixed(3) : D], ["Gallons", st.gal > 0 ? st.gal.toFixed(1) : D]];
         h += '<div class="tiles">' + tm.map(function (x) { return '<div class="tile"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join("") + '</div>';
@@ -1962,11 +1978,9 @@
         '<rect x="16" y="16" width="568" height="98" rx="22" fill="' + hdrColor + '"/>' +
         '<text x="36" y="54" font-size="22" font-weight="700" fill="#fff">Vehicle Expenses — ' + esc(title) + '</text>' +
         '<text x="36" y="82" font-size="13" fill="' + accent + '">' + esc(car().name) + ' · ' + esc(KL[k]) + ' · Period Total: ' + usd(st.sp) + '</text>' +
-        bars + '</svg>';
-      var blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-      var u = URL.createObjectURL(blob), a = document.createElement("a");
-      a.href = u; a.download = fname(pre + "_" + k) + ".svg"; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+        (bars || '<text x="28" y="154" font-size="13" fill="#64748b">No spending in this period.</text>') + '</svg>';
+      /* strip control characters: they make an SVG file unreadable */
+      saveFile(fname(pre + "_" + k) + ".svg", svg.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, ""));
     }
 
     async function ex(f, a, b) {
@@ -1983,7 +1997,7 @@
     }
     async function saveFile(name, data) {
       try {
-        var mime = /\.pdf$/.test(name) ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        var mime = /\.svg$/.test(name) ? "image/svg+xml" : /\.pdf$/.test(name) ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
         var blob = new Blob([data], { type: mime }), f = new File([blob], name, { type: mime });
         if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (err) { if (err && err.name === "AbortError") return; } }
         var u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
