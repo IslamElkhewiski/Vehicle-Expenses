@@ -9,7 +9,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'sha256-V5QNiDLHnqTVEFfWEf/8XdQZWUm+XeaeNrjH3LGGfH4=' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://translate.googleapis.com https://api.mymemory.translated.net; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+    content="default-src 'self'; script-src 'self' 'sha256-TMPLblZqT8wDJ9IkAHdBeGROI3lFCPIAUaKcxDm6xF4=' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://translate.googleapis.com https://api.mymemory.translated.net; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Vehicle">
@@ -91,7 +91,8 @@
       stroke-width: 2;
       stroke-linecap: round;
       stroke-linejoin: round;
-      flex-shrink: 0
+      flex-shrink: 0;
+      pointer-events: none
     }
 
     .ico-sm {
@@ -444,7 +445,8 @@
     }
 
     #md,
-    #ed {
+    #ed,
+    #cm {
       backdrop-filter: blur(5px);
       -webkit-backdrop-filter: blur(5px)
     }
@@ -1452,7 +1454,7 @@
         }
       });
       (Array.isArray(x.entries) ? x.entries : []).forEach(function (e) {
-        if (e && dt(e.date) && nm(e.amount) !== null && nm(e.id) !== null) {
+        if (e && dt(e.date) && nm(e.amount) !== null && e.amount !== 0 && nm(e.id) !== null) {
           var n = { id: e.id, date: e.date, amount: e.amount, note: str(e.note, 200), cat: str(e.cat, 80), at: str(e.at, 40) };
           if (nm(e.gal) !== null && e.gal > 0) n.gal = e.gal;
           if (nm(e.oid) !== null) n.oid = e.oid;
@@ -1470,7 +1472,7 @@
       }
       if (x.tr && typeof x.tr === "object") {
         Object.keys(x.tr).slice(0, 500).forEach(function (k) {
-          if (typeof x.tr[k] === "string") o.tr[k.slice(0, 400)] = x.tr[k].slice(0, 400);
+          if (typeof x.tr[k] === "string" && !hasArabic(x.tr[k])) o.tr[k.slice(0, 400)] = x.tr[k].slice(0, 400);
         });
       }
       return o;
@@ -1509,7 +1511,6 @@
       last: ""
     };
 
-    /* ---- cars: every car owns a full, separate data set (entries, odometer, log, oil settings) ---- */
     function carName(v) { var t = typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 30) : ""; return t || "My car"; }
     function mkCar(name, d) { return { id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: carName(name), d: d || cl(null) }; }
     function cdb(x) {
@@ -1560,14 +1561,14 @@
       else if (d >= 14) m.textContent = "Last backup was " + d + " days ago.";
       else m.textContent = "Last backup: " + (d === 0 ? "today" : d + " days ago");
     }
-    function sv() { bn(); $("sv").textContent = !OK ? "⚠ Browser storage disabled. Use Backup." : "✓ Saved locally"; }
+    function sv() { bn(); $("sv").textContent = !OK ? "⚠ Browser storage disabled or full. Use Backup." : "✓ Saved locally"; }
     function save(q) { if (!q) S.ver = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(DB)); OK = true; } catch (e) { OK = false; } sv(); }
     function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
     function num(n, d) { return Number(n).toLocaleString("en-US", { minimumFractionDigits: d || 0, maximumFractionDigits: d === undefined ? 1 : d }); }
     function money(n) { return (n < 0 ? "−" : "") + "$" + num(Math.abs(n), 2); }
     function stamp() { var d = new Date(); return d.toLocaleDateString() + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
     function log(m) { S.log.unshift({ t: stamp(), m: m }); S.last = stamp(); save(); }
-    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
     function tell(m, good) {
       var e = $("msg");
       e.style.color = good ? "var(--ok)" : "var(--bad)";
@@ -1614,7 +1615,7 @@
       var text = String(raw || "").trim();
       if (!text || !hasArabic(text)) return;
       S.tr = S.tr || {};
-      if (S.tr[text]) return;
+      if (S.tr[text] && !hasArabic(S.tr[text])) return;
       var local = dictTranslate(text);
       if (local) { S.tr[text] = local.slice(0, 400); save(true); return; }
       if (TR_PENDING[text]) return;
@@ -1672,8 +1673,6 @@
     }
     function odoOf(e) { return e.oid ? (S.odo || []).find(function (o) { return o.id === e.oid; }) : null; }
 
-
-    /* ---- oil change counter ---- */
     var OIL_STEPS = [1000, 3000, 5000, 7000, 7500, 10000];
     function byDate(a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : a.id - b.id); }
     function dayDiff(a, b) { return Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 864e5); }
@@ -1971,15 +1970,17 @@
         return '<text x="28" y="' + (y + 12) + '" font-size="12" fill="#0f172a">' + esc(q) + '</text>' +
           '<rect x="145" y="' + y + '" width="280" height="14" rx="7" fill="#e2e8f0"/>' +
           '<rect x="145" y="' + y + '" width="' + Math.max(6, 280 * pc).toFixed(1) + '" height="14" rx="7" fill="' + col + '"/>' +
-          '<text x="572" y="' + (y + 12) + '" text-anchor="end" font-size="12" font-weight="700" fill="#0f172a">' + usd(st.by[q]) + '</text>';
+          '<text x="572" y="' + (y + 12) + '" text-anchor="end" font-size="12" font-weight="700" fill="#0f172a">' + esc(usd(st.by[q])) + '</text>';
       }).join("");
-      var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 ' + h + '" width="600" height="' + h + '" style="font-family:system-ui,-apple-system,sans-serif">' +
+      var svg = '<?xml version="1.0" encoding="UTF-8"?>' +
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 ' + h + '" width="600" height="' + h + '">' +
         '<rect width="600" height="' + h + '" rx="28" fill="#f8fafc"/>' +
         '<rect x="16" y="16" width="568" height="98" rx="22" fill="' + hdrColor + '"/>' +
-        '<text x="36" y="54" font-size="22" font-weight="700" fill="#fff">Vehicle Expenses — ' + esc(title) + '</text>' +
-        '<text x="36" y="82" font-size="13" fill="' + accent + '">' + esc(car().name) + ' · ' + esc(KL[k]) + ' · Period Total: ' + usd(st.sp) + '</text>' +
-        (bars || '<text x="28" y="154" font-size="13" fill="#64748b">No spending in this period.</text>') + '</svg>';
-      /* strip control characters: they make an SVG file unreadable */
+        '<text x="36" y="54" font-family="system-ui,-apple-system,sans-serif" font-size="22" font-weight="700" fill="#fff">' + esc("Vehicle Expenses — " + title) + '</text>' +
+        '<text x="36" y="82" font-family="system-ui,-apple-system,sans-serif" font-size="13" fill="' + accent + '">' + esc(car().name + " · " + KL[k] + " · Period Total: " + usd(st.sp)) + '</text>' +
+        '<g font-family="system-ui,-apple-system,sans-serif">' +
+        (bars || '<text x="28" y="154" font-size="13" fill="#64748b">No spending in this period.</text>') +
+        '</g></svg>';
       saveFile(fname(pre + "_" + k) + ".svg", svg.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, ""));
     }
 
@@ -1997,10 +1998,30 @@
     }
     async function saveFile(name, data) {
       try {
-        var mime = /\.svg$/.test(name) ? "image/svg+xml" : /\.pdf$/.test(name) ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-        var blob = new Blob([data], { type: mime }), f = new File([blob], name, { type: mime });
-        if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (err) { if (err && err.name === "AbortError") return; } }
-        var u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
+        var isSvg = /\.svg$/i.test(name);
+        var mime = isSvg ? "image/svg+xml;charset=utf-8" : /\.pdf$/i.test(name) ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        var blob = new Blob([data], { type: mime });
+        if (!isSvg && navigator.canShare) {
+          try {
+            var f = new File([blob], name, { type: mime });
+            if (navigator.canShare({ files: [f] })) {
+              await navigator.share({ files: [f] });
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
+        var u = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = u;
+        a.download = name;
+        a.rel = "noopener";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(u); }, 8000);
+        if (isSvg) tell("SVG downloaded ✓", true);
       } catch (e) { tell("Could not save file."); }
     }
 
@@ -2008,7 +2029,6 @@
       var W = d.internal.pageSize.getWidth(), M = 40, cw = W - 2 * M, y = startY;
       var st = stats(pre, kind);
 
-      // 1. Yearly 12-month curve chart inside PDF
       if (pre && pre.length === 4) {
         var vals = yearSeries(pre, kind);
         var maxV = Math.max.apply(null, vals.concat([1]));
@@ -2038,7 +2058,6 @@
         y += ch + 34;
       }
 
-      // 2. Category horizontal bars chart inside PDF
       var keys = Object.keys(st.by).sort(function (a, b) { return st.by[b] - st.by[a]; }).slice(0, 6);
       if (keys.length) {
         var bh = 22 + keys.length * 18;
@@ -2065,7 +2084,6 @@
         y += bh + 14;
       }
 
-      // 3. Split ratio bar for Total mode
       if (kind === "total" && (st.spOp + st.spFx) > 0) {
         var tot = st.spOp + st.spFx, opP = st.spOp / tot, fxP = st.spFx / tot;
         d.setFont("helvetica", "bold"); d.setFontSize(8.5); d.setTextColor(71, 85, 105);
@@ -2317,7 +2335,7 @@
       $("dep").textContent = "+" + money(dp); $("spent").textContent = money(sp); $("fxs").textContent = money(fxt); $("cnt").textContent = S.entries.length;
       $("mdep").textContent = "+" + money(mdp); $("msp").textContent = money(msp) + (mfx ? " · Fixed " + money(mfx) : "");
       renderCars(); renderOil(); renderReport();
-      $("logl").innerHTML = S.log.map(function (x, i) { return '<div class="lg" style="display:flex;justify-content:space-between;align-items:center"><div>' + esc(x.m) + '<small>' + esc(x.t) + '</small></div><button type="button" class="lnk" data-l="' + i + '" style="padding:6px 10px"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></div>'; }).join("") || '<div style="color:var(--mut);font-size:14px">Nothing yet.</div>';
+      $("logl").innerHTML = S.log.map(function (x, i) { return '<div class="lg" style="display:flex;justify-content:space-between;align-items:center"><div>' + esc(x.m) + '<small>' + esc(x.t) + '</small></div><button type="button" class="lnk" aria-label="Delete log line" data-l="' + i + '" style="padding:6px 10px"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></div>'; }).join("") || '<div style="color:var(--mut);font-size:14px">Nothing yet.</div>';
     }
 
     function stepMonth(delta) { view.setMonth(view.getMonth() + delta); YR = String(view.getFullYear()); render(); }
@@ -2355,8 +2373,8 @@
     };
     $("list").onclick = async function (ev) {
       var bD = ev.target.closest("[data-d]"), bE = ev.target.closest("[data-e]");
-      if (bD) { var id = bD.getAttribute("data-d"), j = S.entries.findIndex(function (e) { return e.id == id; }); if (j > -1 && await ask("Delete entry?")) { var e = S.entries.splice(j, 1)[0]; if (e.oid) S.odo = (S.odo || []).filter(function (o) { return o.id !== e.oid; }); log("Deleted " + money(e.amount)); render(); } }
-      if (bE) { var id2 = bE.getAttribute("data-e"), e2 = S.entries.find(function (e) { return e.id == id2; }); if (!e2) return; var r = await editEntry(e2); if (r) await applyEdit(e2, r); }
+      if (bD) { var id = bD.getAttribute("data-d"), j = S.entries.findIndex(function (e) { return String(e.id) === String(id); }); if (j > -1 && await ask("Delete entry?")) { var e = S.entries.splice(j, 1)[0]; if (e.oid) S.odo = (S.odo || []).filter(function (o) { return o.id !== e.oid; }); log("Deleted " + money(e.amount)); render(); } }
+      if (bE) { var id2 = bE.getAttribute("data-e"), e2 = S.entries.find(function (e) { return String(e.id) === String(id2); }); if (!e2) return; var r = await editEntry(e2); if (r) await applyEdit(e2, r); }
     };
     $("rmode").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; var m = b.getAttribute("data-m"); if (!m || m === RMODE) return; closeYearMenu(); RMODE = m; Array.prototype.forEach.call($("rmode").querySelectorAll("button"), function (x) { x.classList.toggle("on", x.getAttribute("data-m") === m); }); renderReport(); pulseYearWindow(); };
     $("rk").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; var k = b.getAttribute("data-k"); if (!k) return; RK = k; renderReport(); };
@@ -2369,7 +2387,7 @@
     $("hbtn").onclick = function () { var h = $("hist"); h.style.display = h.style.display === "none" ? "block" : "none"; if (h.style.display === "block") h.scrollIntoView({ behavior: "smooth" }); };
     $("bk").onclick = function () { S.lastBackup = Date.now(); save(true); showBackup(Object.assign({ car: car().name }, S)); };
     $("bkall").onclick = function () { DB.cars.forEach(function (c) { c.d.lastBackup = Date.now(); }); save(true); showBackup({ app: "vehicle-expenses", v: 2, cur: DB.cur, cars: DB.cars }); };
-    function showBackup(o) { var bt = $("bt"); bt.style.display = "block"; bt.value = JSON.stringify(o); bt.select(); }
+    function showBackup(o) { var bt = $("bt"); bt.style.display = "block"; $("bgo").style.display = "none"; bt.value = JSON.stringify(o); bt.select(); }
     $("rs").onclick = function () { var bt = $("bt"); bt.style.display = "block"; bt.value = ""; $("bgo").style.display = "inline-block"; };
     $("bgo").onclick = async function () {
       var p;
@@ -2388,7 +2406,6 @@
     };
     function hideBackupBox() { $("bt").style.display = "none"; $("bt").value = ""; $("bgo").style.display = "none"; }
 
-    /* ---- car picker ---- */
     function renderCars() {
       $("carsel").innerHTML = DB.cars.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === DB.cur ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("");
       $("carname").textContent = car().name;
@@ -2435,7 +2452,6 @@
       DB.cur = DB.cars[0].id; save(); useCar(DB.cur); tell("Car deleted ✓", true);
     };
 
-    /* ---- oil settings ---- */
     $("oilevery").onchange = async function () {
       var v = this.value, n;
       if (v === "custom") {
