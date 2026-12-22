@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Vehicle expenses</title>
+  <meta name="theme-color" content="#14060c">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://translate.googleapis.com https://api.mymemory.translated.net; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Vehicle">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+
+<body>
+  <svg id="svg-defs" width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-car" viewBox="0 0 24 24">
+        <path
+          d="M5 13l2-5.5A2 2 0 0 1 8.9 6h6.2a2 2 0 0 1 1.9 1.5L19 13v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z" />
+        <circle cx="8" cy="14" r="1.2" />
+        <circle cx="16" cy="14" r="1.2" />
+      </symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24">
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 24 24">
+        <path d="M18 6L6 18M6 6l12 12" />
+      </symbol>
+      <symbol id="i-pdf" viewBox="0 0 24 24">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <path d="M14 2v6h6M9 15h6" />
+      </symbol>
+      <symbol id="i-xls" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="M3 10h18M9 4v16" />
+      </symbol>
+      <symbol id="i-svg" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M8 15l3-4 2 2 3-4" />
+      </symbol>
+      <symbol id="i-hist" viewBox="0 0 24 24">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+        <path d="M3 3v5h5M12 7v5l3 2" />
+      </symbol>
+      <symbol id="i-chev" viewBox="0 0 24 24">
+        <path d="M6 9l6 6 6-6" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <header class="top">
+    <div class="logo"><svg class="ico" style="width:24px;height:24px">
+        <use href="#i-car" />
+      </svg></div>
+    <div>
+      <h1>Vehicle expenses</h1>
+      <p id="carname">Fuel, upkeep and balance</p>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="sec">
+      <h2>Car</h2>
+    </div>
+    <select id="carsel" aria-label="Choose car"></select>
+    <div class="car-actions">
+      <button type="button" class="lnk" id="caradd">+ Add car</button>
+      <button type="button" class="lnk" id="carren">Rename</button>
+      <button type="button" class="lnk danger" id="cardel">Delete car</button>
+    </div>
+  </div>
+
+  <div class="card hero">
+    <div class="row" style="margin:0"><span>Balance</span></div>
+    <div class="big" id="rem"></div>
+    <div class="row"><span>Total deposits</span><b id="dep"></b></div>
+    <div class="row"><span>Operating withdrawals</span><b id="spent"></b></div>
+    <div class="row"><span>Fixed expenses (not deducted)</span><b id="fxs"></b></div>
+    <div class="row"><span>Number of records</span><b id="cnt"></b></div>
+  </div>
+
+  <div class="card" id="oilcard">
+    <div class="sec">
+      <h2>Oil change counter</h2><span class="oil-st" id="oilst"></span>
+    </div>
+    <div class="oil-big" id="oilleft">—</div>
+    <div class="oil-sub" id="oilsub"></div>
+    <div class="bt" style="margin:12px 0"><div id="oilbar" style="width:0"></div></div>
+    <div class="oilnote" id="oilinfo" style="margin:0"></div>
+    <div class="oil-set"><label for="oilevery">Change every</label><select id="oilevery"></select></div>
+    <div class="oil-set" id="oilbase" style="display:none">
+      <input id="oilbasein" type="number" inputmode="decimal" placeholder="Odometer at last oil change">
+      <button type="button" class="lnk" id="oilbasego">Save</button>
+    </div>
+    <div class="oil-hint">Typical intervals: conventional oil 3,000–5,000 mi, synthetic blend 5,000–7,500 mi, full
+      synthetic 7,500–10,000 mi. Your owner's manual has the exact number for your car.</div>
+  </div>
+
+  <div class="card">
+    <div class="seg"><button type="button" id="bm" class="on m">− Withdraw</button><button type="button" id="bp" class="p">+ Deposit</button></div>
+    <input id="amt" type="number" inputmode="decimal" step="0.01" placeholder="Amount">
+    <select id="cat"></select>
+    <input id="cato" type="text" maxlength="60" placeholder="What is it? (e.g. tire change, bulb repair)"
+      style="display:none">
+    <div id="fxhint" style="display:none;font-size:13px;color:var(--mut);margin:-2px 0 10px;text-align:center">Fixed
+      expenses are not deducted from your balance.</div>
+    <input id="mil" type="number" inputmode="decimal" placeholder="Odometer reading (miles)">
+    <input id="gal" type="number" inputmode="decimal" step="0.001" placeholder="Gallons (optional)">
+    <input id="date" type="date">
+    <input id="note" type="text" maxlength="120" placeholder="Note (optional)">
+    <button type="button" class="go" id="add">Add</button>
+  </div>
+
+  <div class="card rep-card kind-total" id="repcard">
+    <div class="rep-head" style="margin-bottom:0">
+      <div class="rep-title">
+        <h2
+          style="margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);font-weight:700">
+          Reports &amp; Settings</h2>
+        <span class="rep-badge" id="rmodebadge">Monthly</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button type="button" class="lnk" id="reptog" aria-expanded="false">Show ▼</button>
+      </div>
+    </div>
+
+    <div id="repdrawer" style="display:none;margin-top:12px">
+      <div class="rep-head">
+        <div class="mode-pill" id="rmode" data-mode="month" role="group" aria-label="Report period">
+          <span></span>
+          <button type="button" data-m="month" class="on">Monthly</button>
+          <button type="button" data-m="year">Yearly</button>
+        </div>
+      </div>
+
+      <div class="rep-subbar">
+        <button type="button" class="step-btn" id="rprev" aria-label="Previous period">‹</button>
+        <div class="rep-period">
+          <span id="rlabel"></span>
+          <small id="rsub"></small>
+        </div>
+        <div class="y-picker" id="ypicker" style="display:none">
+          <button type="button" class="y-btn" id="ybtn" aria-expanded="false"><span id="yval"></span><svg
+              class="ico ico-sm">
+              <use href="#i-chev" />
+            </svg></button>
+        </div>
+        <button type="button" class="step-btn" id="rnext" aria-label="Next period">›</button>
+      </div>
+
+      <div class="year-stage" id="yearstage">
+        <div class="split-strip" id="rk">
+          <button type="button" class="sp-pill" data-k="op"><i>Operating</i><b id="kp_op">$0.00</b></button>
+          <button type="button" class="sp-pill" data-k="fixed"><i>Fixed</i><b id="kp_fx">$0.00</b></button>
+          <button type="button" class="sp-pill on" data-k="total"><i>Total</i><b id="kp_tot">$0.00</b></button>
+        </div>
+
+        <div id="repbody"></div>
+      </div>
+
+      <div class="exp-dock">
+        <div class="exp-label"><span>Export (Isolated by split)</span><span id="xtag" style="color:var(--ac)"></span></div>
+        <div class="exp-grid">
+          <button type="button" class="exp-btn primary" id="xpdf"><svg class="ico">
+              <use href="#i-pdf" />
+            </svg><span>Download PDF</span></button>
+          <button type="button" class="exp-btn" id="xxl"><svg class="ico">
+              <use href="#i-xls" />
+            </svg><span>Excel (.xlsx)</span></button>
+          <button type="button" class="exp-btn" id="xsvg"><svg class="ico">
+              <use href="#i-svg" />
+            </svg><span>SVG snapshot</span></button>
+          <button type="button" class="exp-btn" id="xall" style="grid-column:1/-1">All-time PDF (current split)</button>
+          <button type="button" class="exp-btn bundle" id="ybundle" style="display:none">Yearly PDF · 3 Separate Pages (Op | Fixed | Total)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="y-menu" id="ymenu" style="display:none" role="listbox"></div>
+
+  <div class="card">
+    <div class="sec">
+      <h2>Records</h2><span><button type="button" class="lnk" id="rtog">Show ▼</button> <button type="button" class="lnk" id="hbtn"><svg
+            class="ico ico-sm">
+            <use href="#i-hist" />
+          </svg>Log</button></span>
+    </div>
+    <div class="nav" style="margin-bottom:6px"><button type="button" id="prev" aria-label="Previous month">‹</button>
+      <h1 id="mlabel" style="font-size:16px"></h1><button type="button" id="next" aria-label="Next month">›</button>
+    </div>
+    <div class="row" style="margin:0 0 8px"><span>This month: <b id="mdep"></b></span><span><b id="msp"></b></span>
+    </div>
+    <div id="list" style="display:none"></div>
+  </div>
+
+  <div class="card" id="hist" style="display:none">
+    <div class="sec">
+      <h2>History log (all)</h2>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+      <button type="button" class="lnk" id="bk">Backup to Notes</button>
+      <button type="button" class="lnk" id="bkall">Backup all cars</button>
+      <button type="button" class="lnk" id="rs">Restore</button>
+      <button type="button" class="lnk" id="seedbtn">Reset to Dec 2026</button>
+      <button type="button" class="lnk" id="lc">Clear log</button>
+    </div>
+    <textarea id="bt" rows="9"
+      style="display:none;width:100%;margin-bottom:8px;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font-size:14px"></textarea>
+    <button type="button" class="lnk" id="bgo" style="display:none;margin-bottom:10px">Restore now</button>
+    <div id="logl"></div>
+  </div>
+
+  <div id="bnote" style="text-align:center;color:var(--mut);font-size:13px"></div>
+  <div id="msg" style="text-align:center;font-size:14px;color:var(--bad);padding:4px 0" role="status" aria-live="polite"></div>
+  <div id="sv" style="text-align:center;color:var(--mut);font-size:13px;padding:6px 0 16px"></div>
+
+  <div id="ed"
+    style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;align-items:center;justify-content:center;padding:20px">
+    <div class="card" style="width:100%;max-width:380px;margin:0;max-height:90vh;overflow:auto">
+      <div style="font-size:17px;font-weight:600;margin-bottom:12px">Edit entry</div>
+      <input id="ea" type="number" inputmode="decimal" step="0.01" placeholder="Amount">
+      <input id="ed_d" type="date">
+      <input id="ed_n" type="text" maxlength="120" placeholder="Note (optional)">
+      <select id="ec"></select>
+      <input id="eo" type="text" maxlength="60" placeholder="What is it?" style="display:none">
+      <input id="em" type="number" inputmode="decimal" placeholder="Odometer reading (miles)" style="display:none">
+      <input id="eg" type="number" inputmode="decimal" step="0.001" placeholder="Gallons (optional)" style="display:none">
+      <div style="display:flex;gap:8px">
+        <button type="button" class="go" id="en" style="flex:1;background:var(--mut)">Cancel</button>
+        <button type="button" class="go" id="es" style="flex:1">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="md"
+    style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;align-items:center;justify-content:center;padding:20px">
+    <div class="card" style="width:100%;max-width:360px;margin:0">
+      <div id="mt" style="font-size:17px;margin-bottom:12px;white-space:pre-line"></div>
+      <input id="mi" type="number" inputmode="decimal" step="0.01" style="display:none">
+      <div style="display:flex;gap:8px">
+        <button type="button" class="go" id="mn" style="flex:1;background:var(--mut)">No</button>
+        <button type="button" class="go" id="my" style="flex:1">Yes</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="cm"
+    style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:55;align-items:center;justify-content:center;padding:20px">
+    <div class="card" style="width:100%;max-width:360px;margin:0">
+      <div id="cmt" style="font-size:17px;margin-bottom:12px"></div>
+      <input id="cmi" type="text" dir="auto" maxlength="30" autocomplete="off" placeholder="e.g. Toyota Camry">
+      <div style="display:flex;gap:8px">
+        <button type="button" class="go" id="cmn" style="flex:1;background:var(--mut)">Cancel</button>
+        <button type="button" class="go" id="cmy" style="flex:1">Save</button>
+      </div>
+    </div>
+  </div>
+</body>
+
+</html>
