@@ -9,7 +9,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'sha256-TMPLblZqT8wDJ9IkAHdBeGROI3lFCPIAUaKcxDm6xF4=' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://translate.googleapis.com https://api.mymemory.translated.net; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+    content="default-src 'self'; script-src 'self' 'sha256-oLmOnpGxNgHQ142QP23m2gCWt8i8499qiiQ6AOYQX+U=' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://translate.googleapis.com https://api.mymemory.translated.net; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Vehicle">
@@ -1245,12 +1245,18 @@
   <div class="card">
     <div class="sec">
       <h2>Car</h2>
+      <span id="devbadge" style="font-size:12px;color:var(--mut)"></span>
     </div>
     <select id="carsel" aria-label="Choose car"></select>
     <div class="car-actions">
       <button type="button" class="lnk" id="caradd">+ Add car</button>
       <button type="button" class="lnk" id="carren">Rename</button>
       <button type="button" class="lnk danger" id="cardel">Delete car</button>
+      <select id="devsel" aria-label="Device data profile" style="width:auto;height:36px;padding:0 28px 0 12px;margin:0;font-size:13px;border-radius:999px">
+        <option value="auto">Device: Auto</option>
+        <option value="mobile">Data: Phone</option>
+        <option value="desktop">Data: PC</option>
+      </select>
     </div>
   </div>
 
@@ -1351,9 +1357,6 @@
           <button type="button" class="exp-btn" id="xxl"><svg class="ico">
               <use href="#i-xls" />
             </svg><span>Excel (.xlsx)</span></button>
-          <button type="button" class="exp-btn" id="xsvg"><svg class="ico">
-              <use href="#i-svg" />
-            </svg><span>SVG snapshot</span></button>
           <button type="button" class="exp-btn" id="xall" style="grid-column:1/-1">All-time PDF (current split)</button>
           <button type="button" class="exp-btn bundle" id="ybundle" style="display:none">Yearly PDF · 3 Separate Pages (Op | Fixed | Total)</button>
         </div>
@@ -1388,6 +1391,7 @@
       <button type="button" class="lnk" id="rs">Restore</button>
       <button type="button" class="lnk" id="seedbtn">Reset to Dec 2026</button>
       <button type="button" class="lnk" id="lc">Clear log</button>
+      <button type="button" class="lnk" id="refbtn">Refresh</button>
     </div>
     <textarea id="bt" rows="9"
       style="display:none;width:100%;margin-bottom:8px;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font-size:14px"></textarea>
@@ -1397,7 +1401,11 @@
 
   <div id="bnote" style="text-align:center;color:var(--mut);font-size:13px"></div>
   <div id="msg" style="text-align:center;font-size:14px;color:var(--bad);padding:4px 0" role="status" aria-live="polite"></div>
-  <div id="sv" style="text-align:center;color:var(--mut);font-size:13px;padding:6px 0 16px"></div>
+  <div id="sv" style="text-align:center;color:var(--mut);font-size:13px;padding:6px 0 8px"></div>
+  <div style="display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 0 20px">
+    <button type="button" class="lnk" id="refbot">Refresh</button>
+    <span id="verinfo" style="font-size:12.5px;color:var(--mut)"></span>
+  </div>
 
   <div id="ed"
     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;align-items:center;justify-content:center;padding:20px">
@@ -1478,7 +1486,31 @@
       return o;
     }
 
-    var KEY = "vehicle_expenses_v2", OLD_KEY = "vehicle_expenses_v1", MAX_CARS = 10;
+    var DEV_PREF_KEY = "vehicle_expenses_dev_pref_v1";
+    var DEV_ID_KEY = "vehicle_expenses_dev_id_v1";
+    function detectDeviceRole() {
+      try {
+        var pref = localStorage.getItem(DEV_PREF_KEY);
+        if (pref === "mobile" || pref === "desktop") return pref;
+      } catch (e) {}
+      var ua = navigator.userAgent || "";
+      if (/Mobi|Android|iPhone|iPad|iPod/i.test(ua) || (window.matchMedia && window.matchMedia("(max-width: 768px)").matches)) return "mobile";
+      return "desktop";
+    }
+    function getDeviceSlot() {
+      var role = detectDeviceRole();
+      var id = "";
+      try {
+        id = localStorage.getItem(DEV_ID_KEY) || "";
+        if (!id) {
+          id = role + "_" + Math.random().toString(36).slice(2, 8);
+          localStorage.setItem(DEV_ID_KEY, id);
+        }
+      } catch (e) { id = role; }
+      return { role: role, id: id, key: "vehicle_expenses_v2_" + role + "_" + id };
+    }
+    var DEV = getDeviceSlot();
+    var KEY = DEV.key, OLD_KEY = "vehicle_expenses_v1", MAX_CARS = 10;
     var SEED = {
       entries: [
         { id: 1764633600001, date: "2026-12-02", amount: 133.36, note: "", cat: "", at: "2026-12-02" },
@@ -1530,6 +1562,14 @@
       try {
         var raw = localStorage.getItem(KEY);
         if (raw) { var db = cdb(JSON.parse(raw)); if (db.cars.length) return db; }
+        var v2 = localStorage.getItem("vehicle_expenses_v2");
+        if (v2) {
+          var db2 = cdb(JSON.parse(v2));
+          if (db2.cars.length) {
+            try { localStorage.setItem(KEY, JSON.stringify(db2)); } catch (e) {}
+            return db2;
+          }
+        }
         var old = localStorage.getItem(OLD_KEY);
         if (old) {
           var p = JSON.parse(old);
@@ -1958,32 +1998,6 @@
     window.addEventListener("resize", closeYearMenu);
     window.addEventListener("scroll", closeYearMenu, { passive: true });
 
-    function downloadSvgSnapshot() {
-      var isYr = RMODE === "year", pre = activePre(), k = RK, st = stats(pre, k);
-      var title = isYr ? "Year " + YR : view.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-      var keys = Object.keys(st.by).sort(function (a, b) { return st.by[b] - st.by[a]; }).slice(0, 6);
-      var hdrColor = k === "fixed" ? "#064e3b" : (k === "op" ? "#0f172a" : "#1e1b4b");
-      var accent = k === "fixed" ? "#34d399" : (k === "op" ? "#38bdf8" : "#c4b5fd");
-      var h = 210 + keys.length * 30;
-      var bars = keys.map(function (q, i) {
-        var y = 142 + i * 28, pc = st.sp ? st.by[q] / st.sp : 0, col = CATCOL[q] || "#2563eb";
-        return '<text x="28" y="' + (y + 12) + '" font-size="12" fill="#0f172a">' + esc(q) + '</text>' +
-          '<rect x="145" y="' + y + '" width="280" height="14" rx="7" fill="#e2e8f0"/>' +
-          '<rect x="145" y="' + y + '" width="' + Math.max(6, 280 * pc).toFixed(1) + '" height="14" rx="7" fill="' + col + '"/>' +
-          '<text x="572" y="' + (y + 12) + '" text-anchor="end" font-size="12" font-weight="700" fill="#0f172a">' + esc(usd(st.by[q])) + '</text>';
-      }).join("");
-      var svg = '<?xml version="1.0" encoding="UTF-8"?>' +
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 ' + h + '" width="600" height="' + h + '">' +
-        '<rect width="600" height="' + h + '" rx="28" fill="#f8fafc"/>' +
-        '<rect x="16" y="16" width="568" height="98" rx="22" fill="' + hdrColor + '"/>' +
-        '<text x="36" y="54" font-family="system-ui,-apple-system,sans-serif" font-size="22" font-weight="700" fill="#fff">' + esc("Vehicle Expenses — " + title) + '</text>' +
-        '<text x="36" y="82" font-family="system-ui,-apple-system,sans-serif" font-size="13" fill="' + accent + '">' + esc(car().name + " · " + KL[k] + " · Period Total: " + usd(st.sp)) + '</text>' +
-        '<g font-family="system-ui,-apple-system,sans-serif">' +
-        (bars || '<text x="28" y="154" font-size="13" fill="#64748b">No spending in this period.</text>') +
-        '</g></svg>';
-      saveFile(fname(pre + "_" + k) + ".svg", svg.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, ""));
-    }
-
     async function ex(f, a, b) {
       setReportDrawer(true);
       var ids = ["xpdf", "xxl", "xall", "ybundle"]; ids.forEach(function (i) { $(i).disabled = true; });
@@ -2212,14 +2226,14 @@
       await saveFile(fname("Year_" + yr + "_" + k) + ".xlsx", XLSX.write(w, { bookType: "xlsx", type: "array" }));
     }
 
-    function ask(text, inp, val) {
+    function ask(text, inp, val, okLabel, noLabel) {
       return new Promise(function (res) {
         var mi = $("mi"), md = $("md");
         $("mt").textContent = text;
         mi.style.display = inp ? "block" : "none";
         if (inp) mi.value = val;
-        $("my").textContent = inp ? "Save" : "Yes";
-        $("mn").textContent = inp ? "Cancel" : "No";
+        $("my").textContent = okLabel || (inp ? "Save" : "Yes");
+        $("mn").textContent = noLabel || (inp ? "Cancel" : "No");
         md.style.display = "flex";
         function done(v) {
           md.style.display = "none";
@@ -2341,7 +2355,12 @@
     function stepMonth(delta) { view.setMonth(view.getMonth() + delta); YR = String(view.getFullYear()); render(); }
     $("reptog").onclick = function () { setReportDrawer($("repdrawer").style.display === "none"); };
     $("logl").onclick = async function (ev) { var b = ev.target.closest("[data-l]"); if (!b) return; if (await ask("Delete log line?")) { S.log.splice(parseInt(b.getAttribute("data-l"), 10), 1); save(); render(); } };
-    $("lc").onclick = async function () { if (S.log.length && await ask("Clear log?")) { S.log = []; save(); render(); } };
+    $("lc").onclick = async function () {
+      if (!S.log.length) { tell("Log is already empty."); return; }
+      if (await ask("Clear ALL log records (" + S.log.length + ")?", false, null, "OK", "Cancel")) {
+        S.log = []; save(); render(); tell("Log cleared ✓", true);
+      }
+    };
     $("seedbtn").onclick = async function () {
       if (await ask('Load the December 2026 report data and REPLACE all data of "' + car().name + '"?')) {
         setData(cl(SEED)); syncViewFromS(); save(); render(); tell("Loaded Dec 2026 data ✓", true);
@@ -2381,7 +2400,6 @@
     $("xpdf").onclick = function () { ex(makePdf, activePre(), RK); };
     $("xall").onclick = function () { ex(makePdf, null, RK); };
     $("xxl").onclick = function () { if (RMODE === "year") ex(exportYearXlsx, YR, RK); else ex(exportXlsx, S.view, RK); };
-    $("xsvg").onclick = function () { setReportDrawer(true); downloadSvgSnapshot(); };
     $("ybundle").onclick = function () { ex(makeYearBundlePdf, YR); };
     $("rtog").onclick = function () { var l = $("list"), s = l.style.display === "none"; l.style.display = s ? "block" : "none"; $("rtog").textContent = s ? "Hide ▲" : "Show ▼"; };
     $("hbtn").onclick = function () { var h = $("hist"); h.style.display = h.style.display === "none" ? "block" : "none"; if (h.style.display === "block") h.scrollIntoView({ behavior: "smooth" }); };
@@ -2411,6 +2429,28 @@
       $("carname").textContent = car().name;
       $("cardel").disabled = DB.cars.length < 2;
       $("caradd").disabled = DB.cars.length >= MAX_CARS;
+      var pref = "auto";
+      try { pref = localStorage.getItem(DEV_PREF_KEY) || "auto"; } catch (e) {}
+      if ($("devsel")) $("devsel").value = pref;
+      if ($("devbadge")) $("devbadge").textContent = (DEV.role === "mobile" ? "Phone data" : "PC data") + " · isolated";
+    }
+    if ($("devsel")) {
+      $("devsel").onchange = function () {
+        var v = this.value;
+        try {
+          if (v === "auto") localStorage.removeItem(DEV_PREF_KEY);
+          else localStorage.setItem(DEV_PREF_KEY, v);
+        } catch (e) {}
+        DEV = getDeviceSlot();
+        KEY = DEV.key;
+        DB = loadDB();
+        S = car().d;
+        syncViewFromS();
+        translateEntries(S.entries);
+        save(true);
+        render();
+        tell("Switched data profile ✓", true);
+      };
     }
     function useCar(id) {
       if (!DB.cars.some(function (c) { return c.id === id; })) return;
@@ -2468,9 +2508,41 @@
       S.oil.base = v; log("Last oil change set at " + num(v) + " mi"); render(); tell("Saved ✓", true);
     };
 
-    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
-      window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () { }); });
+    var APP_VERSION = "v2.5 · 2026-12-22 06:52 PST";
+    function renderVersion() {
+      var el = $("verinfo");
+      if (el) el.textContent = "Last Version: " + APP_VERSION;
     }
+    async function doRefresh() {
+      try { tell("Checking GitHub for updates...", true); } catch (e) {}
+      try {
+        if ("serviceWorker" in navigator) {
+          var regs = await navigator.serviceWorker.getRegistrations();
+          for (var i = 0; i < regs.length; i++) {
+            try { await regs[i].update(); } catch (e) {}
+          }
+        }
+        if ("caches" in window) {
+          var keys = await caches.keys();
+          for (var j = 0; j < keys.length; j++) {
+            try { await caches.delete(keys[j]); } catch (e) {}
+          }
+        }
+      } catch (e) {}
+      var u = new URL(location.href);
+      u.searchParams.set("v", String(Date.now()));
+      location.replace(u.toString());
+    }
+    $("refbtn").onclick = doRefresh;
+    $("refbot").onclick = doRefresh;
+    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("sw.js").then(function (reg) {
+          try { reg.update(); } catch (e) {}
+        }).catch(function () { });
+      });
+    }
+    renderVersion();
     translateEntries(S.entries);
     render();
   </script>
