@@ -9,7 +9,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'sha256-oLmOnpGxNgHQ142QP23m2gCWt8i8499qiiQ6AOYQX+U=' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://translate.googleapis.com https://api.mymemory.translated.net; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+    content="default-src 'self'; script-src 'self' 'sha256-BVkU96Ma+V8iRac/w9LKtbSydOV4jIdigBk/JH9oreI=' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://translate.googleapis.com https://api.mymemory.translated.net; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Vehicle">
@@ -1350,14 +1350,14 @@
 
       <div class="exp-dock">
         <div class="exp-label"><span>Export (Isolated by split)</span><span id="xtag" style="color:var(--ac)"></span></div>
-        <div class="exp-grid">
+        <div class="exp-grid" style="grid-template-columns:1fr">
           <button type="button" class="exp-btn primary" id="xpdf"><svg class="ico">
               <use href="#i-pdf" />
             </svg><span>Download PDF</span></button>
-          <button type="button" class="exp-btn" id="xxl"><svg class="ico">
+          <button type="button" class="exp-btn" id="xxl" style="height:50px"><svg class="ico">
               <use href="#i-xls" />
             </svg><span>Excel (.xlsx)</span></button>
-          <button type="button" class="exp-btn" id="xall" style="grid-column:1/-1">All-time PDF (current split)</button>
+          <button type="button" class="exp-btn" id="xall" style="display:none">All-time PDF (current split)</button>
           <button type="button" class="exp-btn bundle" id="ybundle" style="display:none">Yearly PDF · 3 Separate Pages (Op | Fixed | Total)</button>
         </div>
       </div>
@@ -1382,21 +1382,44 @@
   </div>
 
   <div class="card" id="hist" style="display:none">
-    <div class="sec">
-      <h2>History log (all)</h2>
+    <div class="sec" style="margin:0">
+      <h2>History log</h2>
+      <button type="button" class="lnk" id="htog">Hide ▲</button>
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
-      <button type="button" class="lnk" id="bk">Backup to Notes</button>
-      <button type="button" class="lnk" id="bkall">Backup all cars</button>
-      <button type="button" class="lnk" id="rs">Restore</button>
-      <button type="button" class="lnk" id="seedbtn">Reset to Dec 2026</button>
-      <button type="button" class="lnk" id="lc">Clear log</button>
-      <button type="button" class="lnk" id="refbtn">Refresh</button>
+    <div id="hbody" style="display:block;margin-top:10px">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <button type="button" class="lnk" id="bk">Backup to Notes</button>
+        <button type="button" class="lnk" id="bjson">Backup file</button>
+        <button type="button" class="lnk" id="bkpdf">Backup as PDF</button>
+        <button type="button" class="lnk" id="bkall">Backup all cars</button>
+        <button type="button" class="lnk" id="rs">Restore</button>
+        <button type="button" class="lnk" id="rjson">Restore file</button>
+        <button type="button" class="lnk" id="receiptbtn">Receipt</button>
+        <button type="button" class="lnk danger" id="clearevery">Clear all</button>
+        <button type="button" class="lnk" id="lc">Clear log</button>
+        <button type="button" class="lnk" id="ur" style="display:none">Undo reset/restore</button>
+        <button type="button" class="lnk" id="refbtn">Refresh</button>
+      </div>
+      <input type="file" id="jfile" accept=".json,application/json,.txt,text/plain" style="display:none">
+      <div id="receiptpanel" style="display:none;border:1px solid var(--ln);background:var(--fld);border-radius:16px;padding:12px;margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+          <b style="font-size:13.5px">Select months for Receipt PDF</b>
+          <span style="display:flex;gap:6px">
+            <button type="button" class="lnk" id="rec_all" style="padding:4px 10px;font-size:12px">All</button>
+            <button type="button" class="lnk" id="rec_none" style="padding:4px 10px;font-size:12px">Clear</button>
+          </span>
+        </div>
+        <div id="rec_months" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="go" id="rec_go" style="height:42px;font-size:14px;flex:1">Export Receipt PDF</button>
+          <button type="button" class="lnk" id="rec_close">Close</button>
+        </div>
+      </div>
+      <textarea id="bt" aria-label="Backup text" rows="9"
+        style="display:none;width:100%;margin-bottom:8px;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font-size:14px"></textarea>
+      <button type="button" class="lnk" id="bgo" style="display:none;margin-bottom:10px">Restore now</button>
+      <div id="logl"></div>
     </div>
-    <textarea id="bt" rows="9"
-      style="display:none;width:100%;margin-bottom:8px;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font-size:14px"></textarea>
-    <button type="button" class="lnk" id="bgo" style="display:none;margin-bottom:10px">Restore now</button>
-    <div id="logl"></div>
   </div>
 
   <div id="bnote" style="text-align:center;color:var(--mut);font-size:13px"></div>
@@ -2358,8 +2381,159 @@
     $("lc").onclick = async function () {
       if (!S.log.length) { tell("Log is already empty."); return; }
       if (await ask("Clear ALL log records (" + S.log.length + ")?", false, null, "OK", "Cancel")) {
-        S.log = []; save(); render(); tell("Log cleared ✓", true);
+        S.log = []; S.last = ""; save(); render(); tell("Log cleared ✓", true);
       }
+    };
+    $("bkpdf").onclick = async function () {
+      var J = window.jspdf && window.jspdf.jsPDF;
+      if (!J) { tell("PDF library not loaded."); return; }
+      var d = new J({ unit: "pt", format: "letter" });
+      drawPdfSection(d, null, "total", true);
+      await saveFile(fname("Backup_All") + ".pdf", d.output("blob"));
+      tell("Backup PDF ready ✓", true);
+    };
+    function getAvailableMonths() {
+      var set = {};
+      S.entries.forEach(function (e) { if (e.date && /^\d{4}-\d\d/.test(e.date)) set[e.date.slice(0, 7)] = 1; });
+      set[S.view] = 1;
+      return Object.keys(set).sort().reverse();
+    }
+    var SELECTED_REC_MONTHS = {};
+    function renderReceiptMonths() {
+      var ms = getAvailableMonths();
+      var box = $("rec_months");
+      if (!box) return;
+      box.innerHTML = ms.map(function (m) {
+        var on = !!SELECTED_REC_MONTHS[m];
+        return '<button type="button" class="lnk" data-rm="' + m + '" style="' + (on ? 'background:var(--ac);color:#fff;border-color:var(--ac)' : '') + '">' + m + '</button>';
+      }).join("");
+    }
+    $("receiptbtn").onclick = function () {
+      var p = $("receiptpanel");
+      var show = p.style.display === "none";
+      p.style.display = show ? "block" : "none";
+      if (show) {
+        if (!Object.keys(SELECTED_REC_MONTHS).length) SELECTED_REC_MONTHS[S.view] = true;
+        renderReceiptMonths();
+      }
+    };
+    $("rec_close").onclick = function () { $("receiptpanel").style.display = "none"; };
+    $("rec_months").onclick = function (ev) {
+      var b = ev.target.closest("[data-rm]");
+      if (!b) return;
+      var m = b.getAttribute("data-rm");
+      if (SELECTED_REC_MONTHS[m]) delete SELECTED_REC_MONTHS[m];
+      else SELECTED_REC_MONTHS[m] = true;
+      renderReceiptMonths();
+    };
+    $("rec_all").onclick = function () {
+      SELECTED_REC_MONTHS = {};
+      getAvailableMonths().forEach(function (m) { SELECTED_REC_MONTHS[m] = true; });
+      renderReceiptMonths();
+    };
+    $("rec_none").onclick = function () { SELECTED_REC_MONTHS = {}; renderReceiptMonths(); };
+    $("rec_go").onclick = async function () {
+      var chosen = Object.keys(SELECTED_REC_MONTHS).sort();
+      if (!chosen.length) { tell("Select at least one month."); return; }
+      var J = window.jspdf && window.jspdf.jsPDF;
+      if (!J) { tell("PDF library not loaded."); return; }
+      var d = new J({ unit: "pt", format: "letter" });
+      var rows = [];
+      var totDep = 0, totOp = 0, totFx = 0;
+      S.entries
+        .filter(function (e) { return chosen.indexOf(e.date.slice(0, 7)) > -1; })
+        .sort(byDate)
+        .forEach(function (e) {
+          var o = odoOf(e);
+          if (e.amount >= 0) totDep += e.amount;
+          else if (isFix(e.cat)) totFx -= e.amount;
+          else totOp -= e.amount;
+          rows.push([e.date, e.amount >= 0 ? "Deposit" : (isFix(e.cat) ? "Fixed" : "Operating"), lat(T(e.cat)), lat(T(e.note)), o ? String(o.val) : "", pm(e.amount)]);
+        });
+      var W = d.internal.pageSize.getWidth(), M = 40;
+      d.setFillColor(15, 23, 42); d.rect(0, 0, W, 80, "F");
+      d.setTextColor(255, 255, 255); d.setFont("helvetica", "bold"); d.setFontSize(19);
+      d.text("Multi-Month Receipt", M, 38);
+      d.setFont("helvetica", "normal"); d.setFontSize(10.5); d.setTextColor(148, 163, 184);
+      d.text((pdfCar() ? pdfCar() + " • " : "") + "Months: " + chosen.join(", "), M, 60);
+      d.setTextColor(15, 23, 42); d.setFont("helvetica", "bold"); d.setFontSize(10.5);
+      d.text("Deposits: +" + usd(totDep) + "   |   Operating: " + usd(totOp) + "   |   Fixed: " + usd(totFx) + "   |   Net: " + pm(totDep - totOp), M, 104);
+      d.autoTable({
+        startY: 120,
+        head: [["Date", "Type", "Category", "Note", "Odometer", "Amount"]],
+        body: rows.length ? rows : [["", "No entries in selected months", "", "", "", ""]],
+        styles: { fontSize: 9, cellPadding: 5 },
+        headStyles: { fillColor: [15, 23, 42] },
+        margin: { left: M, right: M }
+      });
+      await saveFile(fname("Receipt_" + chosen.join("_")) + ".pdf", d.output("blob"));
+      tell("Receipt PDF ready ✓", true);
+    };
+    var UNDO_SNAP = null;
+    function syncUndoBtn() {
+      var u = $("ur");
+      if (u) u.style.display = UNDO_SNAP ? "inline-flex" : "none";
+    }
+    $("htog").onclick = function () {
+      var b = $("hbody"), open = b.style.display === "none";
+      b.style.display = open ? "block" : "none";
+      $("htog").textContent = open ? "Hide ▲" : "Show ▼";
+    };
+    $("bjson").onclick = async function () {
+      var payload = JSON.stringify({ app: "vehicle-expenses", v: 2, car: car().name, data: S }, null, 2);
+      await saveFile(fname("Backup") + ".json", payload);
+      S.lastBackup = Date.now(); save(true); bn();
+      tell("Backup file ready ✓", true);
+    };
+    $("rjson").onclick = function () { $("jfile").click(); };
+    $("jfile").onchange = async function () {
+      var f = this.files && this.files[0];
+      this.value = "";
+      if (!f) return;
+      var p;
+      try { p = JSON.parse(await f.text()); } catch (e) { tell("Invalid backup file."); return; }
+      var raw = (p && p.data && typeof p.data === "object") ? p.data : p;
+      if (raw && Array.isArray(raw.cars)) {
+        var db = cdb(raw);
+        if (!db.cars.length) { tell("Invalid backup file."); return; }
+        if (await ask("Replace ALL cars with this backup file?")) {
+          UNDO_SNAP = { mode: "all", db: JSON.parse(JSON.stringify(DB)) };
+          DB = db; S = car().d; syncViewFromS(); hideBackupBox(); translateEntries(S.entries); save(); render(); syncUndoBtn();
+          tell("Restored file ✓", true);
+        }
+      } else if (raw && Array.isArray(raw.entries)) {
+        if (await ask('Replace the data of "' + car().name + '" with this backup file?')) {
+          UNDO_SNAP = { mode: "car", carId: car().id, data: JSON.parse(JSON.stringify(S)) };
+          setData(cl(raw)); syncViewFromS(); hideBackupBox(); translateEntries(S.entries); save(); render(); syncUndoBtn();
+          tell("Restored file ✓", true);
+        }
+      } else { tell("Invalid backup file."); }
+    };
+    $("ur").onclick = async function () {
+      if (!UNDO_SNAP) return;
+      if (!(await ask("Undo last reset/restore?"))) return;
+      if (UNDO_SNAP.mode === "all") {
+        DB = cdb(UNDO_SNAP.db);
+        S = car().d;
+      } else if (UNDO_SNAP.mode === "car") {
+        var target = DB.cars.find(function (c) { return c.id === UNDO_SNAP.carId; }) || car();
+        target.d = cl(UNDO_SNAP.data);
+        DB.cur = target.id;
+        S = target.d;
+      }
+      UNDO_SNAP = null;
+      syncViewFromS(); save(); render(); syncUndoBtn();
+      tell("Undone ✓", true);
+    };
+    $("clearevery").onclick = async function () {
+      var msg = 'Clear EVERYTHING for "' + car().name + '"?\nThis deletes all entries, odometer readings, oil history, and logs.';
+      if (!(await ask(msg, false, null, "Clear all", "Cancel"))) return;
+      UNDO_SNAP = { mode: "car", carId: car().id, data: JSON.parse(JSON.stringify(S)) };
+      setData(cl({ entries: [], log: [], odo: [], tr: {}, oil: { every: S.oil.every, base: null }, view: S.view }));
+      save();
+      render();
+      syncUndoBtn();
+      tell("Cleared all ✓", true);
     };
     $("seedbtn").onclick = async function () {
       if (await ask('Load the December 2026 report data and REPLACE all data of "' + car().name + '"?')) {
@@ -2418,6 +2592,7 @@
         }
       } else if (p && Array.isArray(p.entries)) {
         if (await ask('Replace the data of "' + car().name + '" with this backup?')) {
+          UNDO_SNAP = { mode: "car", carId: car().id, data: JSON.parse(JSON.stringify(S)) };
           setData(cl(p)); syncViewFromS(); hideBackupBox(); translateEntries(S.entries); save(); render(); tell("Restored ✓", true);
         }
       } else { tell("Invalid backup JSON."); }
@@ -2508,7 +2683,7 @@
       S.oil.base = v; log("Last oil change set at " + num(v) + " mi"); render(); tell("Saved ✓", true);
     };
 
-    var APP_VERSION = "v2.5 · 2026-12-22 06:52 PST";
+    var APP_VERSION = "v2.7 · 2026-12-22 07:00 PST";
     function renderVersion() {
       var el = $("verinfo");
       if (el) el.textContent = "Last Version: " + APP_VERSION;
