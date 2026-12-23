@@ -48,38 +48,6 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     }
 
     var KEY = "vehicle_expenses_v2", OLD_KEY = "vehicle_expenses_v1", MAX_CARS = 10;
-    var SEED = {
-      entries: [
-        { id: 1764633600001, date: "2026-12-02", amount: 133.36, note: "", cat: "", at: "2026-12-02" },
-        { id: 1764720000002, date: "2026-12-03", amount: -41.49, note: "", cat: "", at: "2026-12-03" },
-        { id: 1764979200003, date: "2026-12-06", amount: -30.89, note: "", cat: "Other: Cataclean fuel & Exhaust System Cleaner", at: "2026-12-06" },
-        { id: 1764979200004, date: "2026-12-06", amount: -44.81, note: "", cat: "Gas", oid: 1764979200104, at: "2026-12-06" },
-        { id: 1765065600005, date: "2026-12-07", amount: -24.99, note: "", cat: "Car wash", at: "2026-12-07" },
-        { id: 1765065600006, date: "2026-12-07", amount: 24.25, note: "", cat: "", at: "2026-12-07" },
-        { id: 1765324800007, date: "2026-12-10", amount: 265.25, note: "", cat: "", at: "2026-12-10" },
-        { id: 1765324800008, date: "2026-12-10", amount: -44.44, note: "", cat: "Gas", oid: 1765324800108, at: "2026-12-10" },
-        { id: 1765411200009, date: "2026-12-11", amount: -60.00, note: "", cat: "Oil change", oid: 1765411200109, at: "2026-12-11" },
-        { id: 1765411200010, date: "2026-12-11", amount: -165.50, note: "", cat: "Other: Tires change", at: "2026-12-11" },
-        { id: 1765411200011, date: "2026-12-11", amount: -190.65, note: "", cat: "Registration", at: "2026-12-11" },
-        { id: 1765411200012, date: "2026-12-11", amount: -65.00, note: "", cat: "Smog check", at: "2026-12-11" },
-        { id: 1765670400013, date: "2026-12-14", amount: -43.60, note: "", cat: "Gas", gal: 8.889, oid: 1765670400113, at: "2026-12-14" },
-        { id: 1765670400014, date: "2026-12-14", amount: 0.94, note: "", cat: "", at: "2026-12-14" },
-        { id: 1765929600015, date: "2026-12-17", amount: -41.39, note: "", cat: "Gas", gal: 8.715, oid: 1765929600115, at: "2026-12-17" }
-      ],
-      odo: [
-        { id: 1764979200104, date: "2026-12-06", val: 264145, why: "Gas", at: "2026-12-06" },
-        { id: 1765324800108, date: "2026-12-10", val: 264508, why: "Gas", at: "2026-12-10" },
-        { id: 1765411200109, date: "2026-12-11", val: 264595, why: "Oil change", at: "2026-12-11" },
-        { id: 1765670400113, date: "2026-12-14", val: 264851, why: "Gas", at: "2026-12-14" },
-        { id: 1765929600115, date: "2026-12-17", val: 265168, why: "Gas", at: "2026-12-17" }
-      ],
-      log: [],
-      tr: {},
-      view: "2026-12",
-      ver: 1766170000000,
-      last: ""
-    };
-
     /* ---- cars: every car owns a full, separate data set (entries, odometer, log, oil settings) ---- */
     function carName(v) { var t = typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 30) : ""; return t || "My car"; }
     function mkCar(name, d) { return { id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: carName(name), d: d || cl(null) }; }
@@ -97,16 +65,27 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       return db;
     }
     function loadDB() {
+      var raw = null;
       try {
-        var raw = localStorage.getItem(KEY);
-        if (raw) { var db = cdb(JSON.parse(raw)); if (db.cars.length) return db; }
+        raw = localStorage.getItem(KEY);
+        if (raw) {
+          var db = cdb(JSON.parse(raw));
+          if (db.cars.length) {
+            try { var day = new Date().toDateString(); if (localStorage.getItem(KEY + "_snapday") !== day) { localStorage.setItem(KEY + "_snap", raw); localStorage.setItem(KEY + "_snapday", day); } } catch (q) { }
+            return db;
+          }
+          throw new Error("empty");
+        }
         var old = localStorage.getItem(OLD_KEY);
         if (old) {
           var p = JSON.parse(old);
           if (p && Array.isArray(p.entries)) { var c = mkCar("My car", cl(p)); return { cars: [c], cur: c.id }; }
         }
-      } catch (e) { }
-      var first = mkCar("My car", cl(SEED));
+      } catch (e) {
+        /* never overwrite unreadable data without keeping a copy */
+        if (raw) { try { localStorage.setItem(KEY + "_damaged_" + Date.now(), raw); } catch (q) { window.LOCKED = true; } window.DAMAGED = true; }
+      }
+      var first = mkCar("My car", cl(null));
       return { cars: [first], cur: first.id };
     }
     var DB = loadDB(), S, sign = -1, view = new Date();
@@ -132,12 +111,12 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       else m.textContent = "Last backup: " + (d === 0 ? "today" : d + " days ago");
     }
     function sv() { bn(); $("sv").textContent = !OK ? "⚠ Browser storage disabled. Use Backup." : "✓ Saved locally"; }
-    function save(q) { if (!q) S.ver = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(DB)); OK = true; } catch (e) { OK = false; } sv(); }
+    function save(q) { if (!q) S.ver = Date.now(); try { if (window.LOCKED) throw 0; localStorage.setItem(KEY, JSON.stringify(DB)); OK = true; } catch (e) { OK = false; } sv(); }
     function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
     function num(n, d) { return Number(n).toLocaleString("en-US", { minimumFractionDigits: d || 0, maximumFractionDigits: d === undefined ? 1 : d }); }
     function money(n) { return (n < 0 ? "−" : "") + "$" + num(Math.abs(n), 2); }
     function stamp() { var d = new Date(); return d.toLocaleDateString() + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
-    function log(m) { S.log.unshift({ t: stamp(), m: m }); S.last = stamp(); save(); }
+    function log(m) { S.log.unshift({ t: stamp(), m: m }); S.log.length = Math.min(S.log.length, 500); S.last = stamp(); save(); }
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
     function tell(m, good) {
       var e = $("msg");
@@ -241,7 +220,13 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       var d = dictTranslate(s);
       return d || s;
     }
-    function odoOf(e) { return e.oid ? (S.odo || []).find(function (o) { return o.id === e.oid; }) : null; }
+    var OM = { a: null, n: -1, m: null };
+    function odoOf(e) {
+      if (!e.oid) return null;
+      var a = S.odo || [];
+      if (OM.a !== a || OM.n !== a.length) { OM = { a: a, n: a.length, m: new Map(a.map(function (o) { return [o.id, o]; })) }; }
+      return OM.m.get(e.oid) || null;
+    }
 
 
     /* ---- oil change counter ---- */
@@ -354,9 +339,9 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     }
 
     function fixed12() {
-      var d = new Date(parseInt(S.view.slice(0, 4), 10), parseInt(S.view.slice(5), 10) - 12, 1);
+      var end = RMODE === "year" ? YR + "-12" : S.view, d = new Date(parseInt(end.slice(0, 4), 10), parseInt(end.slice(5), 10) - 12, 1);
       var a = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), t = 0;
-      S.entries.forEach(function (e) { var m = e.date.slice(0, 7); if (e.amount < 0 && isFix(e.cat) && m >= a && m <= S.view) t -= e.amount; });
+      S.entries.forEach(function (e) { var m = e.date.slice(0, 7); if (e.amount < 0 && isFix(e.cat) && m >= a && m <= end) t -= e.amount; });
       return t / 12;
     }
 
@@ -551,7 +536,14 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         '<text x="36" y="82" font-size="13" fill="' + accent + '">' + esc(car().name) + ' · ' + esc(KL[k]) + ' · Period Total: ' + usd(st.sp) + '</text>' +
         (bars || '<text x="28" y="154" font-size="13" fill="#64748b">No spending in this period.</text>') + '</svg>';
       /* strip control characters: they make an SVG file unreadable */
-      saveFile(fname(pre + "_" + k) + ".svg", svg.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, ""));
+      var img = new Image(), u = URL.createObjectURL(new Blob([svg.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "")], { type: "image/svg+xml" }));
+      img.onload = function () {
+        var c = document.createElement("canvas"); c.width = 1200; c.height = h * 2;
+        c.getContext("2d").drawImage(img, 0, 0, 1200, h * 2); URL.revokeObjectURL(u);
+        c.toBlob(function (b) { if (b) saveFile(fname(pre + "_" + k) + ".png", b); else tell("Could not create image."); }, "image/png");
+      };
+      img.onerror = function () { tell("Could not create image."); };
+      img.src = u;
     }
 
     async function ex(f, a, b) {
@@ -568,9 +560,16 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     }
     async function saveFile(name, data) {
       try {
-        var mime = /\.svg$/.test(name) ? "image/svg+xml" : /\.pdf$/.test(name) ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        var mime = /\.png$/.test(name) ? "image/png" : /\.pdf$/.test(name) ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
         var blob = new Blob([data], { type: mime }), f = new File([blob], name, { type: mime });
-        if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (err) { if (err && err.name === "AbortError") return; } }
+        if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (err) {
+          if (err && err.name === "AbortError") return;
+          if (err && err.name === "NotAllowedError") {
+            var p = ask("Your file is ready. Save / share it now?");
+            $("my").addEventListener("click", function () { navigator.share({ files: [f] }).catch(function () { }); }, { once: true });
+            await p; return;
+          }
+        } }
         var u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
       } catch (e) { tell("Could not save file."); }
     }
@@ -744,6 +743,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     }
 
     async function exportYearXlsx(yr, kind) {
+      await needXlsx();
       if (!window.XLSX) { tell("Excel library not loaded."); return; }
       var k = kind || "total";
       var w = XLSX.utils.book_new(), r2 = function (v, n) { return Math.round(v * Math.pow(10, n)) / Math.pow(10, n); };
@@ -899,8 +899,10 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     $("logl").onclick = async function (ev) { var b = ev.target.closest("[data-l]"); if (!b) return; if (await ask("Delete log line?")) { S.log.splice(parseInt(b.getAttribute("data-l"), 10), 1); save(); render(); } };
     $("lc").onclick = async function () { if (S.log.length && await ask("Clear log?")) { S.log = []; save(); render(); } };
     $("seedbtn").onclick = async function () {
-      if (await ask('Load the December 2026 report data and REPLACE all data of "' + car().name + '"?')) {
-        setData(cl(SEED)); syncViewFromS(); save(); render(); tell("Loaded Dec 2026 data ✓", true);
+      var raw = localStorage.getItem(KEY + "_snap");
+      if (!raw) { tell("No auto-backup yet."); return; }
+      if (await ask("Restore the auto-backup from " + localStorage.getItem(KEY + "_snapday") + "?\nIt REPLACES all cars with that copy.")) {
+        DB = cdb(JSON.parse(raw)); S = car().d; syncViewFromS(); window.LOCKED = false; save(); render(); tell("Recovered ✓", true);
       }
     };
     $("prev").onclick = function () { stepMonth(-1); };
@@ -941,10 +943,10 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     $("ybundle").onclick = function () { ex(makeYearBundlePdf, YR); };
     $("rtog").onclick = function () { var l = $("list"), s = l.style.display === "none"; l.style.display = s ? "block" : "none"; $("rtog").textContent = s ? "Hide ▲" : "Show ▼"; };
     $("hbtn").onclick = function () { var h = $("hist"); h.style.display = h.style.display === "none" ? "block" : "none"; if (h.style.display === "block") h.scrollIntoView({ behavior: "smooth" }); };
-    $("bk").onclick = function () { S.lastBackup = Date.now(); save(true); showBackup(Object.assign({ car: car().name }, S)); };
-    $("bkall").onclick = function () { DB.cars.forEach(function (c) { c.d.lastBackup = Date.now(); }); save(true); showBackup({ app: "vehicle-expenses", v: 2, cur: DB.cur, cars: DB.cars }); };
-    function showBackup(o) { var bt = $("bt"); bt.style.display = "block"; bt.value = JSON.stringify(o); bt.select(); }
-    $("rs").onclick = function () { var bt = $("bt"); bt.style.display = "block"; bt.value = ""; $("bgo").style.display = "inline-block"; };
+    $("bk").onclick = async function () { if (!(await ask("Back up this car now?"))) return; S.lastBackup = Date.now(); save(true); showBackup(Object.assign({ car: car().name }, S)); };
+    $("bkall").onclick = async function () { if (!(await ask("Back up ALL cars now?"))) return; DB.cars.forEach(function (c) { c.d.lastBackup = Date.now(); }); save(true); showBackup({ app: "vehicle-expenses", v: 2, cur: DB.cur, cars: DB.cars }); };
+    function showBackup(o) { var bt = $("bt"); bt.style.display = "block"; bt.value = JSON.stringify(o); bt.select(); if (navigator.clipboard) navigator.clipboard.writeText(bt.value).then(function () { tell("Backup copied ✓ Paste it in Notes.", true); }, function () { }); }
+    $("rs").onclick = async function () { if (!(await ask("Open restore box?"))) return; var bt = $("bt"); bt.style.display = "block"; bt.value = ""; $("bgo").style.display = "inline-block"; };
     $("bgo").onclick = async function () {
       var p;
       try { p = JSON.parse($("bt").value); } catch (e) { tell("Invalid backup JSON."); return; }

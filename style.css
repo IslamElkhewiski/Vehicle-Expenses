@@ -1176,3 +1176,21 @@ body{min-height:100dvh;max-width:480px;background:radial-gradient(520px 380px at
 .hero{border-color:rgba(240,150,170,.40);background:radial-gradient(120% 90% at 15% 0%,rgba(255,255,255,.30),transparent 55%),linear-gradient(135deg,#9f1239,#4c0519)}
 .hero .ok{color:#5ee4a5}
 .go{background:linear-gradient(135deg,#b4234f,#7a1330);box-shadow:0 6px 18px rgba(159,18,57,.45)}
+
+.tools{display:grid;gap:10px;margin-bottom:14px}
+.tools button{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:22px;border:1px solid var(--ln);background:var(--card);color:var(--tx);text-align:left;font-family:inherit;cursor:pointer}
+#refresh{border-color:rgba(240,150,170,.45);background:linear-gradient(120deg,rgba(159,18,57,.55),rgba(30,18,40,.95) 60%);box-shadow:0 8px 22px rgba(159,18,57,.25)}
+.cal{width:54px;flex-shrink:0;border-radius:14px;overflow:hidden;background:#fff;color:#4c0519;text-align:center}
+.cal i{display:block;background:#b4234f;color:#fff;font:700 11px/20px system-ui;text-transform:uppercase}.cal b{display:block;font-size:22px;line-height:32px}
+.inf,#howbtn>span:nth-child(2){flex:1;min-width:0}
+.inf em{display:flex;align-items:center;gap:6px;font:700 11px system-ui;text-transform:uppercase;letter-spacing:.06em;color:var(--ok)}
+.inf u{width:8px;height:8px;border-radius:50%;background:currentColor;animation:pulse 1.8s infinite}@keyframes pulse{50%{opacity:.25}}
+.tools b{display:block;font-size:15px}.tools small{display:block;font-size:12px;color:var(--mut)}
+.spin,.q{display:grid;place-items:center;width:42px;height:42px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,#e0708c,#7a1330);color:#fff;font-size:24px;font-weight:800}
+.busy .spin{animation:rot .8s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}.go2{font-size:26px;color:var(--mut)}
+#how{position:fixed;inset:0;z-index:45;overflow:auto;background:#000;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 40px;font-family:ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif}
+#how>div{max-width:480px;margin:0 auto}#how h3{margin:24px 0 10px;font-size:20px;color:var(--ac);scroll-margin-top:80px}
+.hnav{position:sticky;top:0;z-index:2;background:#000;padding:4px 0 8px}.hchips{display:flex;gap:6px;overflow-x:auto;margin-top:8px}
+.hchips button{white-space:nowrap;padding:8px 12px;border-radius:99px;border:1px solid var(--ln);background:var(--card);color:var(--tx)}
+.hw{border:1px solid var(--ln);border-radius:20px;padding:14px;margin-bottom:12px;background:var(--card)}
+.hw>div{pointer-events:none;margin-bottom:10px}.hw h4{margin:0 0 4px;font-size:17px}.hw p{margin:0;font-size:15.5px;line-height:1.65}

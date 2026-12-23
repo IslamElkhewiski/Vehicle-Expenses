@@ -18,7 +18,9 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
+  <script src="guard.js"></script>
   <script src="app.js" defer></script>
+  <script src="extra.js" defer></script>
 </head>
 
 <body>
@@ -68,6 +70,16 @@
       <p id="carname">Fuel, upkeep and balance</p>
     </div>
   </header>
+
+  <div class="tools">
+    <button type="button" id="refresh">
+      <span class="cal"><i id="um">—</i><b id="ud">–</b></span>
+      <span class="inf"><em><u></u><span id="ust">Checking…</span></em><b id="upd">Last update</b><small id="uck">Tap to refresh</small></span>
+      <span class="spin">⟳</span>
+    </button>
+    <button type="button" id="howbtn"><span class="q">?</span><span><b>How to use</b><small>Every button, number and chart explained</small></span><span class="go2">›</span></button>
+  </div>
+  <div id="how" role="dialog" aria-label="How to use" style="display:none"></div>
 
   <div class="card">
     <div class="sec">
@@ -180,7 +192,7 @@
             </svg><span>Excel (.xlsx)</span></button>
           <button type="button" class="exp-btn" id="xsvg"><svg class="ico">
               <use href="#i-svg" />
-            </svg><span>SVG snapshot</span></button>
+            </svg><span>Image (PNG)</span></button>
           <button type="button" class="exp-btn" id="xall" style="grid-column:1/-1">All-time PDF (current split)</button>
           <button type="button" class="exp-btn bundle" id="ybundle" style="display:none">Yearly PDF · 3 Separate Pages (Op | Fixed | Total)</button>
         </div>
@@ -213,7 +225,7 @@
       <button type="button" class="lnk" id="bk">Backup to Notes</button>
       <button type="button" class="lnk" id="bkall">Backup all cars</button>
       <button type="button" class="lnk" id="rs">Restore</button>
-      <button type="button" class="lnk" id="seedbtn">Reset to Dec 2026</button>
+      <button type="button" class="lnk" id="seedbtn">Recover auto-backup</button>
       <button type="button" class="lnk" id="lc">Clear log</button>
     </div>
     <textarea id="bt" rows="9"
