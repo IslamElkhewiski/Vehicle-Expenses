@@ -14,7 +14,7 @@
       box.style.display = "block"; box.select(); if (navigator.clipboard) navigator.clipboard.writeText(box.value).catch(function () { });
     });
     btn("Reload latest", function () {
-      Promise.all(["./", "index.html", "guard.js", "app.js", "extra.js", "health.js", "style.css"].map(function (f) { return fetch(f, { cache: "reload" }); }))
+      Promise.all(["./", "index.html", "guard.js", "app.js", "extra.js", "health.js", "fold.js", "style.css"].map(function (f) { return fetch(f, { cache: "reload" }); }))
         .catch(function () { }).then(function () { location.reload(); });
     });
     btn("Close", function () { d.remove(); });

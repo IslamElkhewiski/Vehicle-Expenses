@@ -1,7 +1,7 @@
 /* Offline cache. The network is tried first; bump VERSION when the file list changes. */
-const VERSION = "v10";
+const VERSION = "v11";
 const CACHE = "vehicle-expenses-" + VERSION;
-const FILES = ["./", "index.html", "style.css", "guard.js", "app.js", "extra.js", "health.js", "icons/blackstone.webp", "manifest.webmanifest", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "vendor/jspdf.plugin.autotable.min.js", "vendor/jspdf.umd.min.js", "vendor/xlsx.full.min.js"];
+const FILES = ["./", "index.html", "style.css", "guard.js", "app.js", "extra.js", "health.js", "fold.js", "icons/blackstone.webp", "manifest.webmanifest", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "vendor/jspdf.plugin.autotable.min.js", "vendor/jspdf.umd.min.js", "vendor/xlsx.full.min.js"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("vehicle-expenses-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

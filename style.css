@@ -1199,3 +1199,11 @@ body{min-height:100dvh;max-width:480px;background:radial-gradient(520px 380px at
 /* the app is always dark: keep these readable when the phone is in light mode */
 .rep-card.year-mode .rep-badge,.exp-btn.bundle{color:#f5b5c5}
 .rep-card.kind-fixed .rep-badge{color:#34d399}
+
+/* open / close buttons */
+.fold-btn{min-width:92px;min-height:38px;padding:8px 16px;border-radius:999px;border:1px solid rgba(240,150,170,.45);background:linear-gradient(135deg,rgba(180,35,79,.55),rgba(76,5,25,.7));color:#fff;font:700 13px system-ui;letter-spacing:.02em;box-shadow:0 4px 14px rgba(159,18,57,.35);cursor:pointer;transition:transform .15s,filter .15s}
+.lnk.fold-btn,#reptog{background:linear-gradient(135deg,rgba(180,35,79,.55),rgba(76,5,25,.7));border-color:rgba(240,150,170,.45);color:#fff;justify-content:center;font-weight:700}
+.fold-btn:hover{filter:brightness(1.15)}.fold-btn:active{transform:scale(.96)}
+.fold>.sec{cursor:pointer;flex-wrap:nowrap}.fold.shut>.sec{margin-bottom:0}.fold.shut{padding-top:14px;padding-bottom:14px}
+.fold>.sec .oil-st{margin-left:auto}
+#repcard>.rep-head{flex-wrap:nowrap}#repcard .rep-title{min-width:0}
