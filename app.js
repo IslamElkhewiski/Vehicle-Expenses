@@ -64,6 +64,20 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       }
       return db;
     }
+    function countRec(x) { return (x && Array.isArray(x.cars) ? x.cars : []).reduce(function (n, c) { var d = c && c.d || {}; return n + (d.entries || []).length + (d.odo || []).length; }, 0); }
+    function snapshot(raw, db) {
+      try {
+        var day = new Date().toDateString();
+        if (!countRec(db) || localStorage.getItem(KEY + "_snapday") === day) return;
+        for (var i = 6; i > 0; i--) {
+          var from = KEY + "_snap" + (i > 1 ? i - 1 : ""), v = localStorage.getItem(from);
+          if (v) { localStorage.setItem(KEY + "_snap" + i, v); localStorage.setItem(KEY + "_snap" + i + "_day", localStorage.getItem(i > 1 ? from + "_day" : KEY + "_snapday") || ""); }
+        }
+        localStorage.setItem(KEY + "_snap", raw); localStorage.setItem(KEY + "_snapday", day);
+      } catch (q) { }
+    }
+    /* copy of the data as it was right before a delete or restore */
+    function keepPrev() { try { localStorage.setItem(KEY + "_prev", JSON.stringify(DB)); } catch (q) { } }
     function loadDB() {
       var raw = null;
       try {
@@ -71,7 +85,8 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         if (raw) {
           var db = cdb(JSON.parse(raw));
           if (db.cars.length) {
-            try { var day = new Date().toDateString(); if (localStorage.getItem(KEY + "_snapday") !== day) { localStorage.setItem(KEY + "_snap", raw); localStorage.setItem(KEY + "_snapday", day); } } catch (q) { }
+            if (countRec(db) < countRec(JSON.parse(raw))) { try { localStorage.setItem(KEY + "_damaged_" + Date.now(), raw); } catch (q) { window.LOCKED = true; } window.DAMAGED = true; }
+            else snapshot(raw, db);
             return db;
           }
           throw new Error("empty");
@@ -111,7 +126,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       else m.textContent = "Last backup: " + (d === 0 ? "today" : d + " days ago");
     }
     function sv() { bn(); $("sv").textContent = !OK ? "⚠ Browser storage disabled. Use Backup." : "✓ Saved locally"; }
-    function save(q) { if (!q) S.ver = Date.now(); try { if (window.LOCKED) throw 0; localStorage.setItem(KEY, JSON.stringify(DB)); OK = true; } catch (e) { OK = false; } sv(); }
+    function save(q) { if (!q) S.ver = Date.now(); try { if (window.LOCKED) throw 0; localStorage.setItem(KEY, JSON.stringify(DB)); OK = true; } catch (e) { OK = false; } sv(); if (!OK) setTimeout(function () { tell("⚠ NOT saved on this device. Open Log and back up now."); }, 0); }
     function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
     function num(n, d) { return Number(n).toLocaleString("en-US", { minimumFractionDigits: d || 0, maximumFractionDigits: d === undefined ? 1 : d }); }
     function money(n) { return (n < 0 ? "−" : "") + "$" + num(Math.abs(n), 2); }
@@ -130,22 +145,48 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     function fname(part) { return "Vehicle_Expenses_" + slug() + "_" + part; }
     function pdfCar() { return car().name.replace(/[^\x20-\x7E]/g, "").trim(); }
 
-    var AR_DICT = {
-      "بنزين": "Gas", "وقود": "Gas", "تغيير زيت": "Oil change", "زيت": "Oil change",
-      "غسيل": "Car wash", "مغسلة": "Car wash", "مخالفة": "Ticket", "غرامة": "Ticket",
-      "إطارات": "Tires", "كفرات": "Tires", "تغيير إطارات": "Tire change", "ترصيص": "Wheel balancing",
-      "لمبة": "Bulb repair", "بطارية": "Battery", "فرامل": "Brakes", "تأمين": "Insurance",
-      "تجديد": "Registration", "فحص": "Smog check", "فلتر": "Filter", "مكيف": "AC repair"
-    };
     var TR_PENDING = {};
+    /* offline car dictionary: used first; other words go to online translation. "Arabic|Arabic=English" */
+    var NOUNS = "بنزين|وقود=gas;زيت=oil;فلتر|فلاتر=filter;هوا|هواء=air;مكيف|تكييف=AC;فريون=freon;فرامل|فرمل|فرملة=brake;تيل|فحمات=brake pads;طنابير|هوبات|ديسكات=rotors;كاوتش|كفر|كفرات|اطار|اطارات|عجل|عجلة=tire;جنط|جنوط=rim;بطارية=battery;دينامو=alternator;مارش|سلف=starter;بوجيه|بوجيهات=spark plugs;موتور|محرك|ماتور=engine;فتيس|جير|قير=transmission;دبرياج|كلتش=clutch;ردياتير|رديتر=radiator;مياه|ميه|ماء=water;سير|سيور=belt;طرمبة|طلمبة=pump;مساعدين|مساعد=shocks;عفشة=suspension;دركسيون=steering;شكمان|عادم=exhaust;لمبة|لمبه|لمبات=bulb;نور|انوار|فانوس|فوانيس=light;مساحات|مساحة=wipers;زجاج|ازاز=glass;مراية|مرايا=mirror;باب=door;كرسي|كراسي=seat;فرش=upholstery;دواسات=floor mats;اكصدام|اكسدام=bumper;رفرف=fender;كبوت=hood;شنطة=trunk;دهان|بوية=paint;سمكرة=body work;كهربا|كهرباء=electrical;حساس=sensor;فيوز=fuse;خرطوم=hose;مروحة=fan;عربية|سيارة=car;مخالفة|غرامة=ticket;تأمين=insurance;تسجيل|رخصة|استمارة=registration;فحص=inspection;ركنة|باركينج|موقف=parking;رسوم=fees;طريق=road;ونش|سطحة=towing;ميكانيكي=mechanic;مصنعية=labor;قطع غيار=spare parts;اكسسوارات=accessories;شاحن=charger;موبايل|تليفون=phone;شهر=month;سنة=year;محطة=station;مغسلة=car wash";
+    var VERBS = "تغيير|غيار=change;تصليح|اصلاح|صيانة=repair;غسيل=wash;تركيب=installation;ترصيص=balancing;ضبط|وزن=alignment;تعبئة|شحن=refill;تنظيف=cleaning;كشف=check;تجديد=renewal;نفخ=inflation";
+    var ADJ = "امامي|امامية|قدام|قدامي|قدامية=front;خلفي|خلفية|ورا|وراني=rear;يمين=right;شمال|يسار=left;جديد|جديدة=new;مستعمل=used;شهري=monthly;سنوي=yearly;كامل=full";
+    var WORDS = "و=and;مع=with;في|عند=at;من=from;ل|علي=for;تاني=again;كمان=also";
+    function norm(s) { return s.replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي"); }
+    var DICT = new Map();
+    [[NOUNS, "n"], [VERBS, "v"], [ADJ, "a"], [WORDS, "w"]].forEach(function (g) {
+      g[0].split(";").forEach(function (p) {
+        var q = p.split("=");
+        q[0].split("|").forEach(function (k) { DICT.set(norm(k), { en: q[1], t: g[1] }); });
+      });
+    });
+    function lookup(w) {
+      var tries = [w, w.replace(/^(وال|بال|ال|لل)/, ""), w.replace(/^[وبل]/, "")];
+      for (var i = 0; i < tries.length; i++) if (DICT.has(tries[i])) return DICT.get(tries[i]);
+      return null;
+    }
     function hasArabic(s) { return /[\u0600-\u06FF]/.test(String(s || "")); }
+    /* returns "" if any Arabic word is unknown, so the original text is kept (no half translation) */
     function dictTranslate(s) {
       var t = String(s || "").trim();
-      if (AR_DICT[t]) return AR_DICT[t];
-      var out = t;
-      Object.keys(AR_DICT).forEach(function (k) { out = out.split(k).join(AR_DICT[k]); });
-      return hasArabic(out) ? "" : out;
+      if (!hasArabic(t)) return t;
+      var words = norm(t).replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); }).split(/[\s،,+\/-]+/).filter(Boolean);
+      var out = [], nouns = [], verb = "";
+      function flush() { var p = nouns.join(" "); if (verb) p = (p ? p + " " : "") + verb; if (p) out.push(p); nouns = []; verb = ""; }
+      for (var i = 0; i < words.length; i++) {
+        if (words[i] === "قطع" && words[i + 1] === "غيار") { nouns.push("spare parts"); i++; continue; }
+        var x = lookup(words[i]);
+        if (!x) { if (hasArabic(words[i])) return ""; nouns.push(words[i]); continue; }
+        if (x.t === "v") { flush(); verb = x.en; }
+        else if (x.t === "a") nouns.unshift(x.en);
+        else if (x.t === "w") { flush(); out.push(x.en); }
+        else { if (/^و/.test(words[i]) && (nouns.length || verb)) { flush(); out.push("and"); } if (x.en === "brake" && nouns.indexOf("brake pads") > -1) continue;
+          if (nouns[nouns.length - 1] === "ticket") nouns.splice(nouns.length - 1, 0, x.en); else nouns.push(x.en); }
+      }
+      flush();
+      var r = out.join(" ");
+      return r.charAt(0).toUpperCase() + r.slice(1);
     }
+
     async function fetchGoogleTr(text) {
       var u = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=ar&tl=en&dt=t&q=" + encodeURIComponent(text);
       var r = await fetch(u, { referrerPolicy: "no-referrer" });
@@ -168,6 +209,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       var local = dictTranslate(text);
       if (local) { S.tr[text] = local.slice(0, 400); save(true); return; }
       if (TR_PENDING[text]) return;
+      var tr = S.tr;
       TR_PENDING[text] = (async function () {
         try {
           var out = "";
@@ -176,7 +218,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
             try { out = await fetchMyMemoryTr(text); } catch (e2) { }
           }
           if (out && !hasArabic(out)) {
-            S.tr[text] = out.slice(0, 400);
+            tr[text] = out.slice(0, 400);
             save(true);
           }
         } finally {
@@ -518,10 +560,10 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     function downloadSvgSnapshot() {
       var isYr = RMODE === "year", pre = activePre(), k = RK, st = stats(pre, k);
       var title = isYr ? "Year " + YR : view.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-      var keys = Object.keys(st.by).sort(function (a, b) { return st.by[b] - st.by[a]; }).slice(0, 6);
+      var keys = Object.keys(st.by).sort(function (a, b) { return st.by[b] - st.by[a]; }).slice(0, 9);
       var hdrColor = k === "fixed" ? "#064e3b" : (k === "op" ? "#0f172a" : "#1e1b4b");
       var accent = k === "fixed" ? "#34d399" : (k === "op" ? "#38bdf8" : "#c4b5fd");
-      var h = 210 + keys.length * 30;
+      var h = 180 + keys.length * 30;
       var bars = keys.map(function (q, i) {
         var y = 142 + i * 28, pc = st.sp ? st.by[q] / st.sp : 0, col = CATCOL[q] || "#2563eb";
         return '<text x="28" y="' + (y + 12) + '" font-size="12" fill="#0f172a">' + esc(q) + '</text>' +
@@ -566,8 +608,9 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
           if (err && err.name === "AbortError") return;
           if (err && err.name === "NotAllowedError") {
             var p = ask("Your file is ready. Save / share it now?");
-            $("my").addEventListener("click", function () { navigator.share({ files: [f] }).catch(function () { }); }, { once: true });
-            await p; return;
+            var go = function () { navigator.share({ files: [f] }).catch(function () { }); };
+            $("my").addEventListener("click", go);
+            await p; $("my").removeEventListener("click", go); return;
           }
         } }
         var u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
@@ -609,7 +652,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       }
 
       // 2. Category horizontal bars chart inside PDF
-      var keys = Object.keys(st.by).sort(function (a, b) { return st.by[b] - st.by[a]; }).slice(0, 6);
+      var keys = Object.keys(st.by).sort(function (a, b) { return st.by[b] - st.by[a]; }).slice(0, 9);
       if (keys.length) {
         var bh = 22 + keys.length * 18;
         d.setFillColor(248, 250, 252);
@@ -665,7 +708,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         ? [["Operating Total", usd(st.spOp)], ["Miles", st.miles !== null ? num(st.miles) : "—"], ["Cost / mi", st.miles > 0 ? "$" + (st.spOp / st.miles).toFixed(3) : "—"], ["Fill-ups", String(st.fills)]]
         : (kind === "fixed"
           ? [["Fixed Total", usd(st.spFx)], ["12-Mo Avg", usd(fixed12())], ["Fixed / mi", st.miles > 0 ? "$" + (st.spFx / st.miles).toFixed(3) : "—"], ["Items", String(st.es.length)]]
-          : [["Operating", usd(st.spOp)], ["Fixed", usd(st.spFx)], ["Combined Total", usd(st.spOp + st.spFx)], ["Balance", pm(all)]]);
+          : [["Operating", usd(st.spOp)], ["Fixed", usd(st.spFx)], ["Combined Total", usd(st.spOp + st.spFx)], ["Balance", pm(Math.round(all * 100) / 100 || 0)]]);
 
       var bw = (W - 2 * M - 30) / 4;
       bx.forEach(function (b, i) {
@@ -694,11 +737,15 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       });
     }
 
+    function brandPdf(d) {
+      var s = d.internal.pageSize;
+      for (var i = 1; i <= d.getNumberOfPages(); i++) { d.setPage(i); d.setFont("helvetica", "normal"); d.setFontSize(8); d.setTextColor(120, 120, 120); d.text("Designed & developed by Black Stone", s.getWidth() / 2, s.getHeight() - 16, { align: "center" }); }
+    }
     async function makePdf(pre, kind) {
       await needPdf();
       var J = window.jspdf && window.jspdf.jsPDF; if (!J) { tell("PDF library not loaded."); return; }
       var k = kind || "total";
-      var d = new J({ unit: "pt", format: "letter" }); drawPdfSection(d, pre, k, true);
+      var d = new J({ unit: "pt", format: "letter" }); drawPdfSection(d, pre, k, true); brandPdf(d);
       await saveFile(fname((pre || "all-time") + "_" + k) + ".pdf", d.output("blob"));
     }
     async function makeYearBundlePdf(yr) {
@@ -706,6 +753,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       var J = window.jspdf && window.jspdf.jsPDF; if (!J) { tell("PDF library not loaded."); return; }
       var d = new J({ unit: "pt", format: "letter" });
       ["op", "fixed", "total"].forEach(function (k, i) { drawPdfSection(d, yr, k, i === 0); });
+      brandPdf(d);
       await saveFile(fname("Year_" + yr + "_3-separate-reports") + ".pdf", d.output("blob"));
     }
 
@@ -807,6 +855,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
           var cv = c.indexOf("Other fixed") === 0 ? "Other fixed" : (isO ? "Other" : (c || "Other"));
           sel.value = cv;
           $("eo").value = isO ? c.replace(/^Other( fixed)?:?\s*/, "") : "";
+          if (!sel.value) { sel.value = cv = "Other"; $("eo").value = c; }
           $("eo").style.display = (cv === "Other" || cv === "Other fixed") ? "block" : "none";
         } else {
           $("eo").style.display = "none";
@@ -845,7 +894,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
 
     async function applyEdit(e, r) {
       var n = Math.round(parseFloat(r.a) * 100) / 100;
-      if (!(n > 0)) { tell("Enter a valid amount."); return; }
+      if (!(n > 0 && n <= 1e7)) { tell("Enter a valid amount."); return; }
       var dep = e.amount >= 0;
       e.amount = dep ? n : -n;
       e.date = r.d || e.date;
@@ -884,7 +933,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         var extra = (e.gal ? " · " + e.gal + " gal" : "") + (o ? " · " + num(o.val) + " mi" : "");
         h += '<div class="it' + (e.amount < 0 && isFix(e.cat) ? ' fx' : '') + (e.amount >= 0 ? ' dp' : '') + '"><div>' + (e.amount >= 0 ? "+" : "") + money(e.amount) + '<small>' + (e.cat ? esc(e.cat) + " · " : "") + esc(e.date) + extra + (e.note ? " · " + esc(e.note) : "") + '</small></div><span><button type="button" aria-label="Edit" data-e="' + e.id + '"><svg class="ico ico-sm"><use href="#i-edit"/></svg></button><button type="button" aria-label="Delete" data-d="' + e.id + '"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></span></div>';
       });
-      var bal = dp + sp;
+      var bal = Math.round((dp + sp) * 100) / 100 || 0;
       $("mlabel").textContent = view.toLocaleDateString("en-US", { month: "long", year: "numeric" });
       $("list").innerHTML = h || '<div style="color:var(--mut);font-size:14px">No entries this month.</div>';
       $("rem").textContent = money(bal); $("rem").className = "big " + (bal < 0 ? "bad" : "ok");
@@ -899,11 +948,22 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     $("logl").onclick = async function (ev) { var b = ev.target.closest("[data-l]"); if (!b) return; if (await ask("Delete log line?")) { S.log.splice(parseInt(b.getAttribute("data-l"), 10), 1); save(); render(); } };
     $("lc").onclick = async function () { if (S.log.length && await ask("Clear log?")) { S.log = []; save(); render(); } };
     $("seedbtn").onclick = async function () {
-      var raw = localStorage.getItem(KEY + "_snap");
-      if (!raw) { tell("No auto-backup yet."); return; }
-      if (await ask("Restore the auto-backup from " + localStorage.getItem(KEY + "_snapday") + "?\nIt REPLACES all cars with that copy.")) {
-        DB = cdb(JSON.parse(raw)); S = car().d; syncViewFromS(); window.LOCKED = false; save(); render(); tell("Recovered ✓", true);
+      var list = [["_prev", "before the last delete/restore"], ["_snap", ""]], found = 0;
+      for (var n = 1; n <= 6; n++) list.push(["_snap" + n, ""]);
+      for (var i = 0; i < list.length; i++) {
+        var k = list[i][0], db, when;
+        try {
+          var raw = localStorage.getItem(KEY + k); if (!raw) continue;
+          db = cdb(JSON.parse(raw)); if (!db.cars.length) continue;
+          when = list[i][1] || "from " + localStorage.getItem(KEY + (k === "_snap" ? "_snapday" : k + "_day"));
+        } catch (e) { continue; }
+        found++;
+        var recs = db.cars.reduce(function (t, c) { return t + c.d.entries.length; }, 0);
+        if (await ask("Restore the copy " + when + "?\n" + db.cars.length + " car(s), " + recs + " record(s). It REPLACES all cars.\nNo = show an older copy.")) {
+          keepPrev(); DB = db; S = car().d; syncViewFromS(); window.LOCKED = false; save(); render(); tell("Recovered ✓", true); return;
+        }
       }
+      if (!found) tell("No auto-backup yet.");
     };
     $("prev").onclick = function () { stepMonth(-1); };
     $("next").onclick = function () { stepMonth(1); };
@@ -916,8 +976,11 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     fillCats();
     syncAdd();
     $("date").value = iso(new Date());
+    var today = $("date").value;
+    document.addEventListener("visibilitychange", function () { var t = iso(new Date()); if (!document.hidden && t !== today) { if ($("date").value === today) $("date").value = t; today = t; } });
     $("add").onclick = function () {
-      var a = Math.round(parseFloat($("amt").value) * 100) / 100; if (!(a > 0)) { tell("Enter an amount."); return; }
+      var a = Math.round(parseFloat($("amt").value) * 100) / 100; if (!(a > 0 && a <= 1e7)) { tell("Enter an amount."); return; }
+      if (Date.now() - (this.lastAdd || 0) < 700) return; this.lastAdd = Date.now();
       var extraDesc = $("cato").value.trim();
       var noteVal = $("note").value.trim();
       var e = { id: Date.now(), date: $("date").value || iso(new Date()), amount: sign * a, note: noteVal, at: stamp(), cat: sign < 0 ? (($("cat").value === "Other" || $("cat").value === "Other fixed") && extraDesc ? $("cat").value + ": " + extraDesc : $("cat").value) : "" };
@@ -927,11 +990,11 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       var mv = parseFloat($("mil").value); if (sign < 0 && ($("cat").value === "Gas" || $("cat").value === "Oil change") && !isNaN(mv) && mv >= 0) { S.odo = S.odo || []; var o = { id: Date.now() + 1, date: e.date, val: mv, why: e.cat, at: stamp() }; S.odo.push(o); e.oid = o.id; }
       S.entries.push(e); log("Added " + fmtc(e.cat) + money(e.amount) + " on " + e.date);
       $("amt").value = ""; $("note").value = ""; $("cato").value = ""; $("mil").value = ""; $("gal").value = "";
-      var d = new Date(e.date + "T00:00:00"); view = new Date(d.getFullYear(), d.getMonth(), 1); YR = String(d.getFullYear()); render(); tell("Added ✓", true);
+      var d = new Date(e.date + "T00:00:00"); view = new Date(d.getFullYear(), d.getMonth(), 1); YR = String(d.getFullYear()); render(); if (OK) tell("Added ✓", true);
     };
     $("list").onclick = async function (ev) {
       var bD = ev.target.closest("[data-d]"), bE = ev.target.closest("[data-e]");
-      if (bD) { var id = bD.getAttribute("data-d"), j = S.entries.findIndex(function (e) { return e.id == id; }); if (j > -1 && await ask("Delete entry?")) { var e = S.entries.splice(j, 1)[0]; if (e.oid) S.odo = (S.odo || []).filter(function (o) { return o.id !== e.oid; }); log("Deleted " + money(e.amount)); render(); } }
+      if (bD) { var id = bD.getAttribute("data-d"), j = S.entries.findIndex(function (e) { return e.id == id; }); if (j > -1 && await ask("Delete entry?")) { keepPrev(); var e = S.entries.splice(j, 1)[0]; if (e.oid) S.odo = (S.odo || []).filter(function (o) { return o.id !== e.oid; }); log("Deleted " + money(e.amount)); render(); } }
       if (bE) { var id2 = bE.getAttribute("data-e"), e2 = S.entries.find(function (e) { return e.id == id2; }); if (!e2) return; var r = await editEntry(e2); if (r) await applyEdit(e2, r); }
     };
     $("rmode").onclick = function (ev) { var b = ev.target.closest("button"); if (!b) return; var m = b.getAttribute("data-m"); if (!m || m === RMODE) return; closeYearMenu(); RMODE = m; Array.prototype.forEach.call($("rmode").querySelectorAll("button"), function (x) { x.classList.toggle("on", x.getAttribute("data-m") === m); }); renderReport(); pulseYearWindow(); };
@@ -954,11 +1017,11 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         var db = cdb(p);
         if (!db.cars.length) { tell("Invalid backup JSON."); return; }
         if (await ask("Replace ALL cars with this backup (" + db.cars.length + " car" + (db.cars.length > 1 ? "s" : "") + ")?")) {
-          DB = db; S = car().d; syncViewFromS(); hideBackupBox(); translateEntries(S.entries); save(); render(); tell("Restored ✓", true);
+          keepPrev(); DB = db; S = car().d; syncViewFromS(); hideBackupBox(); translateEntries(S.entries); save(); render(); tell("Restored ✓", true);
         }
       } else if (p && Array.isArray(p.entries)) {
         if (await ask('Replace the data of "' + car().name + '" with this backup?')) {
-          setData(cl(p)); syncViewFromS(); hideBackupBox(); translateEntries(S.entries); save(); render(); tell("Restored ✓", true);
+          keepPrev(); setData(cl(p)); syncViewFromS(); hideBackupBox(); translateEntries(S.entries); save(); render(); tell("Restored ✓", true);
         }
       } else { tell("Invalid backup JSON."); }
     };
@@ -1007,7 +1070,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       if (DB.cars.length < 2) { tell("Keep at least one car. Add another car first."); return; }
       var c = car(), cnt = c.d.entries.length;
       if (!(await ask('Delete "' + c.name + '" and its ' + cnt + " record" + (cnt === 1 ? "" : "s") + "?\nThis cannot be undone. Use Backup first if you are not sure."))) return;
-      DB.cars = DB.cars.filter(function (x) { return x !== c; });
+      keepPrev(); DB.cars = DB.cars.filter(function (x) { return x !== c; });
       DB.cur = DB.cars[0].id; save(); useCar(DB.cur); tell("Car deleted ✓", true);
     };
 

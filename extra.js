@@ -24,7 +24,7 @@
     var b = this; b.classList.add("busy");
     try {
       await stamped();
-      var files = ["./", "index.html", "style.css", "guard.js", "app.js", "extra.js", "sw.js", "manifest.webmanifest"];
+      var files = ["./", "index.html", "style.css", "guard.js", "app.js", "extra.js", "health.js", "sw.js", "manifest.webmanifest"];
       await Promise.all(files.map(function (f) { return fetch(f, { cache: "reload" }).then(function (r) { if (!r.ok) throw 0; }); }));
       var reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
       if (reg) await reg.update();

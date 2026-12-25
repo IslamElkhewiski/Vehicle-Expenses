@@ -14,7 +14,7 @@ A small personal web app to track what your cars cost you. Everything runs in th
 - History log, JSON backup/restore (one car or all cars), edit and delete with confirmation.
 
 ## Files
-`index.html`, `style.css`, `app.js` (the app), `sw.js` (offline), `manifest.webmanifest`, `icons/`, `vendor/` (Excel and PDF libraries).
+`index.html`, `style.css`, `app.js` (the app), `health.js` (periodic self-check), `sw.js` (offline), `manifest.webmanifest`, `icons/`, `vendor/` (Excel and PDF libraries).
 
 ## GitHub Pages
 Upload everything, keeping the `icons/` and `vendor/` folders, then enable Pages from `main` / root.

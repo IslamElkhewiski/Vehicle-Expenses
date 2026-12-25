@@ -619,6 +619,7 @@
       overflow: hidden;
       border-radius: 28px;
       border: 1px solid rgba(59, 130, 246, .22);
+      background: var(--card);
       background: linear-gradient(180deg, var(--card) 0%, color-mix(in srgb, var(--card) 92%, #b4234f 8%) 100%);
       transition: border-radius .36s cubic-bezier(.22, 1, .36, 1), box-shadow .36s, border-color .36s
     }
@@ -1194,3 +1195,7 @@ body{min-height:100dvh;max-width:480px;background:radial-gradient(520px 380px at
 .hchips button{white-space:nowrap;padding:8px 12px;border-radius:99px;border:1px solid var(--ln);background:var(--card);color:var(--tx)}
 .hw{border:1px solid var(--ln);border-radius:20px;padding:14px;margin-bottom:12px;background:var(--card)}
 .hw>div{pointer-events:none;margin-bottom:10px}.hw h4{margin:0 0 4px;font-size:17px}.hw p{margin:0;font-size:15.5px;line-height:1.65}
+
+/* the app is always dark: keep these readable when the phone is in light mode */
+.rep-card.year-mode .rep-badge,.exp-btn.bundle{color:#f5b5c5}
+.rep-card.kind-fixed .rep-badge{color:#34d399}
