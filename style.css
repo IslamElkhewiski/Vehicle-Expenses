@@ -1207,3 +1207,8 @@ body{min-height:100dvh;max-width:480px;background:radial-gradient(520px 380px at
 .fold>.sec{cursor:pointer;flex-wrap:nowrap}.fold.shut>.sec{margin-bottom:0}.fold.shut{padding-top:14px;padding-bottom:14px}
 .fold>.sec .oil-st{margin-left:auto}
 #repcard>.rep-head{flex-wrap:nowrap}#repcard .rep-title{min-width:0}
+
+/* Oil status badge */
+.oil-st{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:0 12px;border:1px solid currentColor;border-radius:999px;font:700 12px/1 system-ui,sans-serif;white-space:nowrap;flex-shrink:0}
+.oil-st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.oil-st:empty{display:none}
