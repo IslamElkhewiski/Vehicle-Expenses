@@ -77,7 +77,15 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       } catch (q) { }
     }
     /* copy of the data as it was right before a delete or restore */
-    function keepPrev() { try { localStorage.setItem(KEY + "_prev", JSON.stringify(DB)); } catch (q) { } }
+    function put(k, v) {
+      for (var i = 6; ; i--) {
+        try { localStorage.setItem(k, v); return true; } catch (q) {
+          if (i < 1) return false;
+          try { localStorage.removeItem(KEY + "_snap" + i); localStorage.removeItem(KEY + "_snap" + i + "_day"); } catch (r) { return false; }
+        }
+      }
+    }
+    function keepPrev() { put(KEY + "_prev", JSON.stringify(DB)); }
     function loadDB() {
       var raw = null;
       try {
@@ -98,7 +106,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         }
       } catch (e) {
         /* never overwrite unreadable data without keeping a copy */
-        if (raw) { try { localStorage.setItem(KEY + "_damaged_" + Date.now(), raw); } catch (q) { window.LOCKED = true; } window.DAMAGED = true; }
+        if (raw) { try { localStorage.setItem(KEY + "_damaged_" + Date.now(), raw); } catch (q) { } window.LOCKED = true; window.DAMAGED = true; }
       }
       var first = mkCar("My car", cl(null));
       return { cars: [first], cur: first.id };
@@ -126,9 +134,10 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       else m.textContent = "Last backup: " + (d === 0 ? "today" : d + " days ago");
     }
     function sv() { bn(); $("sv").textContent = !OK ? "⚠ Browser storage disabled. Use Backup." : "✓ Saved locally"; }
-    function save(q) { if (!q) S.ver = Date.now(); try { if (window.LOCKED) throw 0; localStorage.setItem(KEY, JSON.stringify(DB)); OK = true; } catch (e) { OK = false; } sv(); if (!OK) setTimeout(function () { tell("⚠ NOT saved on this device. Open Log and back up now."); }, 0); }
+    function save(q) { if (!q) S.ver = Date.now(); try { if (window.LOCKED || !put(KEY, JSON.stringify(DB))) throw 0; OK = true; } catch (e) { OK = false; } sv(); if (!OK) setTimeout(function () { tell("⚠ NOT saved on this device. Open Log and back up now."); }, 0); }
     function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
     function num(n, d) { return Number(n).toLocaleString("en-US", { minimumFractionDigits: d || 0, maximumFractionDigits: d === undefined ? 1 : d }); }
+    function okDate(s) { return /^(19|20)\d\d-\d\d-\d\d$/.test(s); }
     function money(n) { return (n < 0 ? "−" : "") + "$" + num(Math.abs(n), 2); }
     function stamp() { var d = new Date(); return d.toLocaleDateString() + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
     function log(m) { S.log.unshift({ t: stamp(), m: m }); S.log.length = Math.min(S.log.length, 500); S.last = stamp(); save(); }
@@ -895,6 +904,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     async function applyEdit(e, r) {
       var n = Math.round(parseFloat(r.a) * 100) / 100;
       if (!(n > 0 && n <= 1e7)) { tell("Enter a valid amount."); return; }
+      if (r.d && !okDate(r.d)) { tell("Check the date (year)."); return; }
       var dep = e.amount >= 0;
       e.amount = dep ? n : -n;
       e.date = r.d || e.date;
@@ -963,7 +973,10 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
           keepPrev(); DB = db; S = car().d; syncViewFromS(); window.LOCKED = false; save(); render(); tell("Recovered ✓", true); return;
         }
       }
-      if (!found) tell("No auto-backup yet.");
+      var lost = [];
+      try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(KEY + "_damaged_") === 0) lost.push(localStorage.getItem(k)); }); } catch (e) { }
+      if (lost.length && await ask("Show the damaged copies as text, to save them in Notes?")) { $("bt").style.display = "block"; $("bt").value = lost.join("\n\n"); $("bt").select(); }
+      else if (!found) tell("No auto-backup yet.");
     };
     $("prev").onclick = function () { stepMonth(-1); };
     $("next").onclick = function () { stepMonth(1); };
@@ -980,6 +993,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     document.addEventListener("visibilitychange", function () { var t = iso(new Date()); if (!document.hidden && t !== today) { if ($("date").value === today) $("date").value = t; today = t; } });
     $("add").onclick = function () {
       var a = Math.round(parseFloat($("amt").value) * 100) / 100; if (!(a > 0 && a <= 1e7)) { tell("Enter an amount."); return; }
+      if ($("date").value && !okDate($("date").value)) { tell("Check the date (year)."); return; }
       if (Date.now() - (this.lastAdd || 0) < 700) return; this.lastAdd = Date.now();
       var extraDesc = $("cato").value.trim();
       var noteVal = $("note").value.trim();
@@ -1016,7 +1030,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       if (p && Array.isArray(p.cars)) {
         var db = cdb(p);
         if (!db.cars.length) { tell("Invalid backup JSON."); return; }
-        if (await ask("Replace ALL cars with this backup (" + db.cars.length + " car" + (db.cars.length > 1 ? "s" : "") + ")?")) {
+        if (await ask("Replace ALL cars with this backup (" + db.cars.length + " car" + (db.cars.length > 1 ? "s" : "") + ", " + db.cars.reduce(function (t, c) { return t + c.d.entries.length; }, 0) + " records)?" + (countRec(db) < countRec(p) ? "\nWARNING: some records in this backup are invalid and will be skipped." : ""))) {
           keepPrev(); DB = db; S = car().d; syncViewFromS(); hideBackupBox(); translateEntries(S.entries); save(); render(); tell("Restored ✓", true);
         }
       } else if (p && Array.isArray(p.entries)) {
