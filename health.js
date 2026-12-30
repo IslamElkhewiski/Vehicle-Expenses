@@ -13,21 +13,29 @@
         else if (!e.onclick && !e.onchange) bad.push("button not working: " + id);
       });
       /* calculation rules with known answers */
-      if (catKey("Other fixed: x") !== "Other fixed" || !isFix("Insurance") || isFix("Gas") || money(-1234.5) !== "\u2212$1,234.50") bad.push("calculation rules");
+      if (catKey("Other fixed: x") !== "Other fixed" || !isFix("Insurance") || isFix("Gas") || money(-1234.5) !== "\u2212$1,234.50" || money(-0.001) !== "$0.00" || okDate("2026-02-31") || !okDate("2024-02-29") || okDate("2025-02-29")) bad.push("calculation rules");
       /* every car: independent totals must match the report engine */
       var keep = S;
       try {
         DB.cars.forEach(function (c) {
           S = c.d;
           var op = 0, fx = 0, dp = 0, ids = {};
+          var yrs = {};
           S.entries.forEach(function (e) {
-            if (!isFinite(e.amount) || !/^\d{4}-\d\d-\d\d$/.test(e.date) || ids[e.id]) bad.push("bad record on " + e.date + " (" + c.name + ")");
+            if (!isFinite(e.amount) || !okDate(e.date) || ids[e.id]) bad.push("bad record on " + e.date + " (" + c.name + ")");
             ids[e.id] = 1;
-            if (e.amount >= 0) dp += e.amount; else if (isFix(e.cat)) fx -= e.amount; else op -= e.amount;
+            if (e.date && e.date.length >= 4) yrs[e.date.slice(0, 4)] = 1;
+            if (e.amount >= 0) dp += cents(e.amount); else if (isFix(e.cat)) fx -= cents(e.amount); else op -= cents(e.amount);
           });
           var st = stats(null, "total");
-          if (cents(st.spOp) !== cents(op) || cents(st.spFx) !== cents(fx) || cents(st.dp) !== cents(dp) || cents(st.sp) !== cents(op + fx)) bad.push("totals mismatch: " + c.name);
-          if (c.d === keep && $("rem").textContent !== money(cents(dp - op) / 100 || 0)) bad.push("balance on screen is wrong");
+          var catSum = Object.keys(st.by).reduce(function (t, k) { return t + cents(st.by[k]); }, 0);
+          if (cents(st.spOp) !== op || cents(st.spFx) !== fx || cents(st.dp) !== dp || cents(st.sp) !== (op + fx) || catSum !== cents(st.sp)) bad.push("totals mismatch: " + c.name);
+          Object.keys(yrs).forEach(function (yr) {
+            var ySt = stats(yr, "total"), mSum = 0;
+            for (var m = 1; m <= 12; m++) mSum += cents(stats(yr + "-" + String(m).padStart(2, "0"), "total").sp);
+            if (mSum !== cents(ySt.sp)) bad.push("yearly reconciliation mismatch: " + yr + " (" + c.name + ")");
+          });
+          if (c.d === keep && $("rem").textContent !== money((dp - op) / 100 || 0)) bad.push("balance on screen is wrong");
         });
       } finally { S = keep; }
       /* saved copy must equal what is on screen */

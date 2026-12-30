@@ -16,7 +16,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       var o = { entries: [], log: [], odo: [], tr: {}, oil: { every: 5000, base: null } }; if (!x || typeof x !== "object") return o;
       var str = function (v, n) { return typeof v === "string" ? v.slice(0, n) : ""; };
       var nm = function (v) { return typeof v === "number" && isFinite(v) ? v : null; };
-      var dt = function (v) { return typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v); };
+      var dt = function (v) { return okDate(v); };
       (Array.isArray(x.odo) ? x.odo : []).forEach(function (q) {
         if (q && dt(q.date) && nm(q.val) !== null && q.val >= 0 && nm(q.id) !== null) {
           o.odo.push({ id: q.id, date: q.date, val: q.val, why: str(q.why, 40), at: str(q.at, 40) });
@@ -137,8 +137,30 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     function save(q) { if (!q) S.ver = Date.now(); try { if (window.LOCKED || !put(KEY, JSON.stringify(DB))) throw 0; OK = true; } catch (e) { OK = false; } sv(); if (!OK) setTimeout(function () { tell("⚠ NOT saved on this device. Open Log and back up now."); }, 0); }
     function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
     function num(n, d) { return Number(n).toLocaleString("en-US", { minimumFractionDigits: d || 0, maximumFractionDigits: d === undefined ? 1 : d }); }
-    function okDate(s) { return /^(19|20)\d\d-\d\d-\d\d$/.test(s); }
-    function money(n) { return (n < 0 ? "−" : "") + "$" + num(Math.abs(n), 2); }
+    function toCents(n) { var v = Number(n); return isFinite(v) ? Math.round(v * 100) : 0; }
+    function fromCents(c) { return c === 0 ? 0 : c / 100; }
+    function splitPct(op, fx) {
+      var opC = Math.max(0, toCents(op)), fxC = Math.max(0, toCents(fx)), totC = opC + fxC;
+      if (totC <= 0) return { op: 0, fx: 0 };
+      var opP = Math.round((opC * 100) / totC);
+      return { op: opP, fx: 100 - opP };
+    }
+    function okDate(s) {
+      if (typeof s !== "string" || !/^(19|20)\d\d-\d\d-\d\d$/.test(s)) return false;
+      var y = parseInt(s.slice(0, 4), 10), m = parseInt(s.slice(5, 7), 10), d = parseInt(s.slice(8, 10), 10);
+      if (m < 1 || m > 12 || d < 1) return false;
+      var leap = (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+      var dim = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+      return d <= dim;
+    }
+    function nextId() {
+      var id = Date.now(), used = {};
+      (S && Array.isArray(S.entries) ? S.entries : []).forEach(function (e) { used[e.id] = 1; });
+      (S && Array.isArray(S.odo) ? S.odo : []).forEach(function (o) { used[o.id] = 1; });
+      while (used[id]) id++;
+      return id;
+    }
+    function money(n) { var c = toCents(n); return (c < 0 ? "−" : "") + "$" + num(Math.abs(c) / 100, 2); }
     function stamp() { var d = new Date(); return d.toLocaleDateString() + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
     function log(m) { S.log.unshift({ t: stamp(), m: m }); S.log.length = Math.min(S.log.length, 500); S.last = stamp(); save(); }
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -257,8 +279,8 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       return OPS.concat(FIX).indexOf(c) > -1 ? c : "Other";
     }
     function isFix(c) { return FIX.indexOf(catKey(c)) > -1; }
-    function usd(n) { return "$" + num(Math.abs(n), 2); }
-    function pm(n) { return (n < 0 ? "-" : "") + "$" + num(Math.abs(n), 2); }
+    function usd(n) { return "$" + num(Math.abs(toCents(n)) / 100, 2); }
+    function pm(n) { var c = toCents(n); return (c < 0 ? "-" : "") + "$" + num(Math.abs(c) / 100, 2); }
     function lat(x) { var t = String(x || "").replace(/[^\x20-\x7E]/g, "").trim(); return t || (x ? "(see app)" : ""); }
     function T(x) {
       var s = String(x || "");
@@ -283,7 +305,11 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     /* ---- oil change counter ---- */
     var OIL_STEPS = [1000, 3000, 5000, 7000, 7500, 10000];
     function byDate(a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : a.id - b.id); }
-    function dayDiff(a, b) { return Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 864e5); }
+    function dayDiff(a, b) {
+      var au = Date.UTC(parseInt(a.slice(0, 4), 10), parseInt(a.slice(5, 7), 10) - 1, parseInt(a.slice(8, 10), 10));
+      var bu = Date.UTC(parseInt(b.slice(0, 4), 10), parseInt(b.slice(5, 7), 10) - 1, parseInt(b.slice(8, 10), 10));
+      return Math.round((bu - au) / 864e5);
+    }
     function oilInfo() {
       var every = S.oil.every, od = (S.odo || []).slice().sort(byDate), r = { every: every, cur: null, curDate: "", last: null, fromEntry: false, noOdo: false };
       od.forEach(function (o) { if (r.cur === null || o.val >= r.cur) { r.cur = o.val; r.curDate = o.date; } });
@@ -348,18 +374,22 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     function stats(pre, kind) {
       kind = kind || "total";
       var per = S.entries.filter(function (e) { return !pre || e.date.indexOf(pre) === 0; });
-      var by = {}, sp = 0, dp = 0, gas = 0, fills = 0, spOp = 0, spFx = 0;
+      var byC = {}, spC = 0, dpC = 0, gasC = 0, fills = 0, spOpC = 0, spFxC = 0;
       per.forEach(function (e) {
-        if (e.amount >= 0) { if (kind === "total") dp += e.amount; return; }
+        var amtC = toCents(e.amount);
+        if (amtC >= 0) { if (kind === "total") dpC += amtC; return; }
+        var absC = -amtC;
         var f = isFix(e.cat);
-        if (f) spFx -= e.amount; else spOp -= e.amount;
+        if (f) spFxC += absC; else spOpC += absC;
         if (matchKindEntry(e, kind)) {
           var k = catKey(e.cat);
-          by[k] = (by[k] || 0) - e.amount;
-          sp -= e.amount;
-          if (k === "Gas") { gas -= e.amount; fills++; }
+          byC[k] = (byC[k] || 0) + absC;
+          spC += absC;
+          if (k === "Gas") { gasC += absC; fills++; }
         }
       });
+      var by = {};
+      Object.keys(byC).forEach(function (k) { by[k] = fromCents(byC[k]); });
       var es = per.filter(function (e) { return matchKindEntry(e, kind); });
       var od = (S.odo || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : a.id - b.id); });
       var inM = od.filter(function (o) { return !pre || o.date.indexOf(pre) === 0; });
@@ -370,14 +400,14 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         if (bf) vals.push(bf.val);
       }
       var miles = vals.length >= 2 ? Math.round((Math.max.apply(null, vals) - Math.min.apply(null, vals)) * 100) / 100 : null;
-      var fl = S.entries.filter(function (e) { return catKey(e.cat) === "Gas" && e.gal > 0 && odoOf(e); })
+      var fl = S.entries.filter(function (e) { return e.amount < 0 && catKey(e.cat) === "Gas" && e.gal > 0 && odoOf(e); })
         .map(function (e) { return { d: e.date, gal: e.gal, mi: odoOf(e).val }; })
-        .sort(function (a, b) { return a.mi - b.mi; });
+        .sort(function (a, b) { return a.d < b.d ? -1 : (a.d > b.d ? 1 : a.mi - b.mi); });
       var floorF = pre && pre.length === 4 ? pre + "-01-01" : (pre ? pre + "-01" : null);
       var inF = fl.filter(function (f) { return !pre || f.d.indexOf(pre) === 0; });
-      var gal = 0, gd = 0, mpg = null;
+      var gal = 0, gdC = 0, mpg = null;
       S.entries.forEach(function (e) {
-        if (catKey(e.cat) === "Gas" && e.gal > 0 && (!pre || e.date.indexOf(pre) === 0)) { gal += e.gal; gd -= e.amount; }
+        if (e.amount < 0 && catKey(e.cat) === "Gas" && e.gal > 0 && (!pre || e.date.indexOf(pre) === 0)) { gal += e.gal; gdC += -toCents(e.amount); }
       });
       if (inF.length) {
         var base = floorF ? fl.filter(function (f) { return f.d < floorF; }).pop() : null;
@@ -386,14 +416,15 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         var m2 = inF[inF.length - 1].mi - first.mi;
         if (g > 0 && m2 > 0) mpg = m2 / g;
       }
-      return { es: es, by: by, sp: sp, dp: dp, gas: gas, fills: fills, miles: miles, spOp: spOp, spFx: spFx, gal: gal, ppg: gal > 0 ? gd / gal : null, mpg: mpg };
+      return { es: es, by: by, sp: fromCents(spC), dp: fromCents(dpC), gas: fromCents(gasC), fills: fills, miles: miles, spOp: fromCents(spOpC), spFx: fromCents(spFxC), gal: gal, ppg: gal > 0 ? (gdC / 100) / gal : null, mpg: mpg };
     }
 
     function fixed12() {
-      var end = RMODE === "year" ? YR + "-12" : S.view, d = new Date(parseInt(end.slice(0, 4), 10), parseInt(end.slice(5), 10) - 12, 1);
-      var a = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), t = 0;
-      S.entries.forEach(function (e) { var m = e.date.slice(0, 7); if (e.amount < 0 && isFix(e.cat) && m >= a && m <= end) t -= e.amount; });
-      return t / 12;
+      var end = (RMODE === "year" ? YR + "-12" : (S.view || iso(new Date()).slice(0, 7)));
+      var d = new Date(parseInt(end.slice(0, 4), 10), parseInt(end.slice(5), 10) - 12, 1);
+      var a = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), tC = 0;
+      S.entries.forEach(function (e) { var m = e.date.slice(0, 7); if (e.amount < 0 && isFix(e.cat) && m >= a && m <= end) tC += -toCents(e.amount); });
+      return (tC / 100) / 12;
     }
 
     function yearsList() {
@@ -408,37 +439,48 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       st.classList.remove("curve-enter"); void st.offsetWidth; st.classList.add("curve-enter");
     }
 
+    function donutCenterText(txt) {
+      var n = txt.length;
+      var fs = n <= 6 ? 13 : (n <= 8 ? 11.5 : (n <= 9 ? 10.6 : (n <= 10 ? 9.5 : (n <= 11 ? 8.6 : (n <= 13 ? 7.4 : 6.6)))));
+      var fit = n >= 10 ? ' textLength="64" lengthAdjust="spacingAndGlyphs"' : '';
+      return '<text text-anchor="middle" dominant-baseline="central" fill="currentColor" font-size="' + fs + '" font-weight="700" style="font-variant-numeric:tabular-nums"' + fit + '>' + esc(txt) + '</text>';
+    }
+
     function svgSplitDonut(op, fx) {
-      var tot = op + fx; if (tot <= 0) return "";
-      var r = 34, c = 2 * Math.PI * r, opLen = (op / tot) * c, fxLen = (fx / tot) * c;
-      return '<div class="chart-wrap"><div class="chart-title"><span>Split ratio (SVG)</span><span>' + Math.round(op / tot * 100) + '% op · ' + Math.round(fx / tot * 100) + '% fixed</span></div>' +
-        '<svg class="svg-chart" viewBox="0 0 320 96" style="max-height:96px">' +
-        '<g transform="translate(54,48)">' +
-        '<circle r="' + r + '" fill="none" stroke="#38bdf8" stroke-width="14" stroke-dasharray="' + opLen.toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90)"/>' +
-        '<circle r="' + r + '" fill="none" stroke="#10b981" stroke-width="14" stroke-dasharray="' + fxLen.toFixed(1) + ' ' + c.toFixed(1) + '" stroke-dashoffset="' + (-opLen).toFixed(1) + '" transform="rotate(-90)"/>' +
-        '<text text-anchor="middle" dy="4" fill="currentColor" font-size="11.5" font-weight="700">' + usd(tot) + '</text>' +
+      var opC = Math.max(0, toCents(op)), fxC = Math.max(0, toCents(fx)), totC = opC + fxC;
+      if (totC <= 0) return "";
+      var opV = fromCents(opC), fxV = fromCents(fxC), tot = fromCents(totC);
+      var pct = splitPct(opV, fxV);
+      var r = 44, sw = 12, c = 2 * Math.PI * r, opLen = (opC / totC) * c, fxLen = (fxC / totC) * c;
+      return '<div class="chart-wrap"><div class="chart-title"><span>Split ratio (SVG)</span><span>' + pct.op + '% op · ' + pct.fx + '% fixed</span></div>' +
+        '<svg class="svg-chart" viewBox="0 0 350 116" style="max-height:124px">' +
+        '<g transform="translate(58,58)">' +
+        '<circle r="' + r + '" fill="none" stroke="#38bdf8" stroke-width="' + sw + '" stroke-dasharray="' + opLen.toFixed(2) + ' ' + c.toFixed(2) + '" transform="rotate(-90)"/>' +
+        '<circle r="' + r + '" fill="none" stroke="#10b981" stroke-width="' + sw + '" stroke-dasharray="' + fxLen.toFixed(2) + ' ' + c.toFixed(2) + '" stroke-dashoffset="' + (-opLen).toFixed(2) + '" transform="rotate(-90)"/>' +
+        donutCenterText(usd(tot)) +
         '</g>' +
-        '<g transform="translate(114,26)" font-size="12" fill="currentColor">' +
-        '<rect width="10" height="10" rx="3" fill="#38bdf8"/><text x="16" y="9">Operating: ' + usd(op) + '</text>' +
-        '<rect y="22" width="10" height="10" rx="3" fill="#10b981"/><text x="16" y="31">Fixed: ' + usd(fx) + '</text>' +
-        '<text y="53" fill="#64748b" font-size="11">Total combined outflow</text>' +
+        '<g transform="translate(124,33)" font-size="12" fill="currentColor">' +
+        '<rect width="10" height="10" rx="3" fill="#38bdf8"/><text x="16" y="9" style="font-variant-numeric:tabular-nums">Operating: ' + usd(opV) + '</text>' +
+        '<rect y="22" width="10" height="10" rx="3" fill="#10b981"/><text x="16" y="31" style="font-variant-numeric:tabular-nums">Fixed: ' + usd(fxV) + '</text>' +
+        '<text y="53" fill="#94a3b8" font-size="11">Total combined outflow</text>' +
         '</g></svg></div>';
     }
 
     function svgCatDonut(st, kind) {
-      if (st.sp <= 0) return "";
+      var spC = toCents(st.sp);
+      if (spC <= 0) return "";
       var keys = Object.keys(st.by).sort(function (a, b) { return st.by[b] - st.by[a]; });
-      var r = 34, c = 2 * Math.PI * r, off = 0, H = Math.max(96, 20 + keys.length * 20), arcs = "", leg = "";
+      var r = 44, sw = 12, c = 2 * Math.PI * r, off = 0, H = Math.max(116, 24 + keys.length * 21), arcs = "", leg = "";
       keys.forEach(function (q, i) {
-        var len = st.by[q] / st.sp * c, col = CATCOL[q] || "#64748b";
-        arcs += '<circle r="' + r + '" fill="none" stroke="' + col + '" stroke-width="14" stroke-dasharray="' + len.toFixed(1) + ' ' + c.toFixed(1) + '" stroke-dashoffset="' + (-off).toFixed(1) + '" transform="rotate(-90)"/>';
-        leg += '<rect y="' + (i * 20) + '" width="10" height="10" rx="3" fill="' + col + '"/><text x="16" y="' + (i * 20 + 9) + '">' + esc(q) + ': ' + usd(st.by[q]) + '</text>';
+        var len = (toCents(st.by[q]) / spC) * c, col = CATCOL[q] || "#64748b";
+        arcs += '<circle r="' + r + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-dasharray="' + len.toFixed(2) + ' ' + c.toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90)"/>';
+        leg += '<rect y="' + (i * 21) + '" width="10" height="10" rx="3" fill="' + col + '"/><text x="16" y="' + (i * 21 + 9) + '" style="font-variant-numeric:tabular-nums">' + esc(q) + ': ' + usd(st.by[q]) + '</text>';
         off += len;
       });
       return '<div class="chart-wrap"><div class="chart-title"><span>' + esc(kind) + ' by category (SVG)</span><span>' + usd(st.sp) + '</span></div>' +
-        '<svg class="svg-chart" viewBox="0 0 320 ' + H + '">' +
-        '<g transform="translate(54,' + (H / 2) + ')">' + arcs + '<text text-anchor="middle" dy="4" fill="currentColor" font-size="11.5" font-weight="700">' + usd(st.sp) + '</text></g>' +
-        '<g transform="translate(114,' + ((H - (keys.length * 20 - 10)) / 2) + ')" font-size="12" fill="currentColor">' + leg + '</g></svg></div>';
+        '<svg class="svg-chart" viewBox="0 0 350 ' + H + '">' +
+        '<g transform="translate(58,' + (H / 2) + ')">' + arcs + donutCenterText(usd(st.sp)) + '</g>' +
+        '<g transform="translate(124,' + ((H - (keys.length * 21 - 11)) / 2) + ')" font-size="12" fill="currentColor">' + leg + '</g></svg></div>';
     }
 
     function yearSeries(yr, kind) {
@@ -490,9 +532,11 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       $("ybundle").style.display = isYr ? "flex" : "none";
 
       var baseSplit = stats(pre, "total");
-      $("kp_op").textContent = usd(baseSplit.spOp);
-      $("kp_fx").textContent = usd(baseSplit.spFx);
-      $("kp_tot").textContent = usd(baseSplit.spOp + baseSplit.spFx);
+      var kpTot = fromCents(toCents(baseSplit.spOp) + toCents(baseSplit.spFx));
+      [["kp_op", usd(baseSplit.spOp)], ["kp_fx", usd(baseSplit.spFx)], ["kp_tot", usd(kpTot)]].forEach(function (pair) {
+        var el = $(pair[0]); el.textContent = pair[1];
+        el.style.fontSize = pair[1].length >= 13 ? "9.5px" : (pair[1].length >= 11 ? "10.5px" : (pair[1].length >= 10 ? "11.5px" : ""));
+      });
       Array.prototype.forEach.call($("rk").children, function (b) { b.classList.toggle("on", b.getAttribute("data-k") === k); });
 
       var D = "—", mi = st.miles > 0 ? st.miles : null;
@@ -508,19 +552,19 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         var ty = k === "fixed" ? [["Fixed / mi", mi ? pv(st.spFx / mi) : D], ["Miles", st.miles !== null ? num(st.miles) : D], ["Fixed items", String(st.es.length)]] :
           (k === "op" ? [["Miles", st.miles !== null ? num(st.miles) : D], ["Op / mi", mi ? pv(st.spOp / mi) : D], ["Fill-ups", String(st.fills)], ["MPG", st.mpg !== null ? st.mpg.toFixed(1) : D], ["$/gal", st.ppg !== null ? "$" + st.ppg.toFixed(3) : D], ["Gallons", st.gal > 0 ? st.gal.toFixed(1) : D]] :
             [["Miles", st.miles !== null ? num(st.miles) : D], ["Total / mi", mi ? pv((st.spOp + st.spFx) / mi) : D], ["Deposits", usd(st.dp)], ["MPG", st.mpg !== null ? st.mpg.toFixed(1) : D], ["$/gal", st.ppg !== null ? "$" + st.ppg.toFixed(3) : D], ["Gallons", st.gal > 0 ? st.gal.toFixed(1) : D]]);
-        h += '<div class="tiles">' + ty.map(function (x) { return '<div class="tile"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join("") + '</div>';
+        h += '<div class="tiles">' + ty.map(function (x) { var fs = x[1].length >= 12 ? ' style="font-size:10.5px"' : (x[1].length >= 9 ? ' style="font-size:12px"' : ''); return '<div class="tile"><span>' + x[0] + '</span><b' + fs + '>' + x[1] + '</b></div>'; }).join("") + '</div>';
       } else {
         if (k === "fixed") { h += '<div class="pmrow">' + big("Fixed paid", usd(st.spFx), "this month", "") + big("12-month avg", usd(fixed12()), "per month", "/mo") + '</div>'; }
         else if (mi) {
-          if (k === "total") h += '<div class="pmrow">' + big("Operating", pv(st.spOp / mi), usd(st.spOp) + " ÷ " + mi + " mi") + big("Total / mi", pv((st.spOp + st.spFx) / mi), usd(st.spOp + st.spFx) + " ÷ " + mi + " mi") + '</div>';
-          else h += '<div class="pmrow">' + big("Operating", pv(st.spOp / mi), usd(st.spOp) + " ÷ " + mi + " mi") + big("Gas cost", pv(st.gas / mi), usd(st.gas) + " ÷ " + mi + " mi") + '</div>';
+          if (k === "total") h += '<div class="pmrow">' + big("Operating", pv(st.spOp / mi), usd(st.spOp) + " ÷ " + num(mi) + " mi") + big("Total / mi", pv((st.spOp + st.spFx) / mi), usd(st.spOp + st.spFx) + " ÷ " + num(mi) + " mi") + '</div>';
+          else h += '<div class="pmrow">' + big("Operating", pv(st.spOp / mi), usd(st.spOp) + " ÷ " + num(mi) + " mi") + big("Gas cost", pv(st.gas / mi), usd(st.gas) + " ÷ " + num(mi) + " mi") + '</div>';
         }
         else { h += '<div class="oilnote" style="margin:0 0 12px">Save odometer readings on at least two Gas or Oil change entries for cost per mile.</div>'; }
         h += k === "total" ? svgSplitDonut(baseSplit.spOp, baseSplit.spFx) : svgCatDonut(st, k);
         var tm = k === "fixed" ? [["Fixed / mi", mi ? pv(st.spFx / mi) : D], ["Miles", st.miles !== null ? num(st.miles) : D], ["Odometer", cur ? num(cur) : D]] :
           [["Miles", st.miles !== null ? num(st.miles) : D], ["Odometer", cur ? num(cur) : D], ["Fill-ups", String(st.fills)], ["MPG", st.mpg !== null ? st.mpg.toFixed(1) : D], ["$/gal", st.ppg !== null ? "$" + st.ppg.toFixed(3) : D], ["Gallons", st.gal > 0 ? st.gal.toFixed(1) : D]];
-        h += '<div class="tiles">' + tm.map(function (x) { return '<div class="tile"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join("") + '</div>';
-        if (k !== "fixed" && al.miles > 0) { h += '<div class="oilnote" style="margin:10px 0 0">All time: <b>' + pv(al.spOp / al.miles) + '</b>/mi operating · <b>' + al.miles + '</b> mi</div>'; }
+        h += '<div class="tiles">' + tm.map(function (x) { var fs = x[1].length >= 12 ? ' style="font-size:10.5px"' : (x[1].length >= 9 ? ' style="font-size:12px"' : ''); return '<div class="tile"><span>' + x[0] + '</span><b' + fs + '>' + x[1] + '</b></div>'; }).join("") + '</div>';
+        if (k !== "fixed" && al.miles > 0) { h += '<div class="oilnote" style="margin:10px 0 0">All time: <b>' + pv(al.spOp / al.miles) + '</b>/mi operating · <b>' + num(al.miles) + '</b> mi</div>'; }
       }
 
       var keys = Object.keys(st.by).sort(function (a, b) { return st.by[b] - st.by[a]; });
@@ -689,9 +733,9 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
 
       // 3. Split ratio bar for Total mode
       if (kind === "total" && (st.spOp + st.spFx) > 0) {
-        var tot = st.spOp + st.spFx, opP = st.spOp / tot, fxP = st.spFx / tot;
+        var tot = fromCents(toCents(st.spOp) + toCents(st.spFx)), opP = st.spOp / tot, fxP = st.spFx / tot, pct = splitPct(st.spOp, st.spFx);
         d.setFont("helvetica", "bold"); d.setFontSize(8.5); d.setTextColor(71, 85, 105);
-        d.text("SPLIT RATIO: Operating " + Math.round(opP * 100) + "% (" + usd(st.spOp) + ")  |  Fixed " + Math.round(fxP * 100) + "% (" + usd(st.spFx) + ")", M, y + 8);
+        d.text("SPLIT RATIO: Operating " + pct.op + "% (" + usd(st.spOp) + ")  |  Fixed " + pct.fx + "% (" + usd(st.spFx) + ")", M, y + 8);
         d.setFillColor(2, 132, 199); d.rect(M, y + 13, cw * opP, 8, "F");
         d.setFillColor(16, 185, 129); d.rect(M + cw * opP, y + 13, cw * fxP, 8, "F");
         y += 32;
@@ -699,9 +743,16 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       return y;
     }
 
+    function fitPdfFont(d, txt, maxW, maxFs, minFs) {
+      var fs = maxFs; d.setFontSize(fs);
+      while (fs > minFs && d.getTextWidth(txt) > maxW) { fs -= 0.5; d.setFontSize(fs); }
+      return fs;
+    }
+
     function drawPdfSection(d, pre, kind, isFirst) {
-      var st = stats(pre, kind), all = 0;
-      S.entries.forEach(function (e) { if (e.amount >= 0 || !isFix(e.cat)) all += e.amount; });
+      var st = stats(pre, kind), allC = 0;
+      S.entries.forEach(function (e) { if (e.amount >= 0 || !isFix(e.cat)) allC += toCents(e.amount); });
+      var all = fromCents(allC);
       var label = !pre ? "All time" : (pre.length === 4 ? "Year " + pre : new Date(parseInt(pre.slice(0, 4), 10), parseInt(pre.slice(5), 10) - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" }));
       var W = d.internal.pageSize.getWidth(), M = 40;
       if (!isFirst) d.addPage();
@@ -724,7 +775,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         var x = M + i * (bw + 10);
         d.setFillColor(241, 245, 249); d.roundedRect(x, 100, bw, 50, 7, 7, "F");
         d.setTextColor(100, 116, 139); d.setFont("helvetica", "bold"); d.setFontSize(8); d.text(b[0].toUpperCase(), x + 9, 117);
-        d.setTextColor(15, 23, 42); d.setFont("helvetica", "bold"); d.setFontSize(13); d.text(b[1], x + 9, 138);
+        d.setTextColor(15, 23, 42); d.setFont("helvetica", "bold"); fitPdfFont(d, b[1], bw - 18, 13, 7.5); d.text(b[1], x + 9, 138);
       });
 
       var chartEndY = drawPdfCharts(d, pre, kind, 164);
@@ -785,7 +836,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       await needXlsx();
       if (!window.XLSX) { tell("Excel library not loaded."); return; }
       var k = kind || "total";
-      var label = !pre ? "All time" : (pre.length === 4 ? "Year " + pre : view.toLocaleDateString("en-US", { month: "long", year: "numeric" }));
+      var label = !pre ? "All time" : (pre.length === 4 ? "Year " + pre : new Date(parseInt(pre.slice(0, 4), 10), parseInt(pre.slice(5), 10) - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" }));
       var w = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(w, XLSX.utils.aoa_to_sheet(buildKindSheetRows(pre, k, label)), "Summary_" + k.toUpperCase());
       var st = stats(pre, k);
@@ -793,7 +844,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       st.es.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : a.id - b.id); })
         .forEach(function (e) {
           var o = odoOf(e);
-          A.push([e.date, e.amount >= 0 ? "Deposit" : (isFix(e.cat) ? "Fixed" : "Operating"), T(e.cat), e.amount, T(e.note) || "", e.gal || "", o ? o.val : ""]);
+          A.push([e.date, e.amount >= 0 ? "Deposit" : (isFix(e.cat) ? "Fixed" : "Operating"), T(e.cat), fromCents(toCents(e.amount)), T(e.note) || "", e.gal || "", o ? o.val : ""]);
         });
       XLSX.utils.book_append_sheet(w, XLSX.utils.aoa_to_sheet(A), "Entries_" + k.toUpperCase());
       await saveFile(fname((pre || "all-time") + "_" + k) + ".xlsx", XLSX.write(w, { bookType: "xlsx", type: "array" }));
@@ -819,7 +870,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       stY.es.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : a.id - b.id); })
         .forEach(function (e) {
           var o = odoOf(e);
-          E.push([e.date, e.amount >= 0 ? "Deposit" : (isFix(e.cat) ? "Fixed" : "Operating"), T(e.cat), e.amount, T(e.note) || "", e.gal || "", o ? o.val : ""]);
+          E.push([e.date, e.amount >= 0 ? "Deposit" : (isFix(e.cat) ? "Fixed" : "Operating"), T(e.cat), fromCents(toCents(e.amount)), T(e.note) || "", e.gal || "", o ? o.val : ""]);
         });
       XLSX.utils.book_append_sheet(w, XLSX.utils.aoa_to_sheet(E), "Entries_" + k.toUpperCase());
       await saveFile(fname("Year_" + yr + "_" + k) + ".xlsx", XLSX.write(w, { bookType: "xlsx", type: "array" }));
@@ -922,7 +973,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         if ((ck === "Gas" || ck === "Oil change") && !isNaN(mv) && mv >= 0) {
           var existing = odoOf(e);
           if (existing) { existing.val = mv; existing.date = e.date; existing.why = e.cat; }
-          else { var o = { id: Date.now() + 1, date: e.date, val: mv, why: e.cat, at: stamp() }; S.odo.push(o); e.oid = o.id; }
+          else { var o = { id: nextId(), date: e.date, val: mv, why: e.cat, at: stamp() }; S.odo.push(o); e.oid = o.id; }
         } else if (e.oid) {
           S.odo = S.odo.filter(function (o) { return o.id !== e.oid; });
           delete e.oid;
@@ -934,16 +985,17 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     function render() {
       S.view = view.getFullYear() + "-" + String(view.getMonth() + 1).padStart(2, "0"); save(true); sv();
       S.odo = S.odo || [];
-      var pre = S.view, sp = 0, dp = 0, msp = 0, mdp = 0, mfx = 0, fxt = 0, h = "";
-      S.entries.forEach(function (e) { if (e.amount >= 0) dp += e.amount; else if (isFix(e.cat)) fxt += e.amount; else sp += e.amount; });
+      var pre = S.view, spC = 0, dpC = 0, mspC = 0, mdpC = 0, mfxC = 0, fxtC = 0, h = "";
+      S.entries.forEach(function (e) { var c = toCents(e.amount); if (c >= 0) dpC += c; else if (isFix(e.cat)) fxtC += c; else spC += c; });
       var es = S.entries.filter(function (e) { return e.date.indexOf(pre) === 0; }).sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : b.id - a.id); });
       es.forEach(function (e) {
-        if (e.amount >= 0) mdp += e.amount; else if (isFix(e.cat)) mfx += e.amount; else msp += e.amount;
+        var c = toCents(e.amount);
+        if (c >= 0) mdpC += c; else if (isFix(e.cat)) mfxC += c; else mspC += c;
         var o = odoOf(e);
         var extra = (e.gal ? " · " + e.gal + " gal" : "") + (o ? " · " + num(o.val) + " mi" : "");
         h += '<div class="it' + (e.amount < 0 && isFix(e.cat) ? ' fx' : '') + (e.amount >= 0 ? ' dp' : '') + '"><div>' + (e.amount >= 0 ? "+" : "") + money(e.amount) + '<small>' + (e.cat ? esc(e.cat) + " · " : "") + esc(e.date) + extra + (e.note ? " · " + esc(e.note) : "") + '</small></div><span><button type="button" aria-label="Edit" data-e="' + e.id + '"><svg class="ico ico-sm"><use href="#i-edit"/></svg></button><button type="button" aria-label="Delete" data-d="' + e.id + '"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></span></div>';
       });
-      var bal = Math.round((dp + sp) * 100) / 100 || 0;
+      var sp = fromCents(spC), dp = fromCents(dpC), msp = fromCents(mspC), mdp = fromCents(mdpC), mfx = fromCents(mfxC), fxt = fromCents(fxtC), bal = fromCents(dpC + spC);
       $("mlabel").textContent = view.toLocaleDateString("en-US", { month: "long", year: "numeric" });
       $("list").innerHTML = h || '<div style="color:var(--mut);font-size:14px">No entries this month.</div>';
       $("rem").textContent = money(bal); $("rem").className = "big " + (bal < 0 ? "bad" : "ok");
@@ -953,7 +1005,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       $("logl").innerHTML = S.log.map(function (x, i) { return '<div class="lg" style="display:flex;justify-content:space-between;align-items:center"><div>' + esc(x.m) + '<small>' + esc(x.t) + '</small></div><button type="button" class="lnk" data-l="' + i + '" style="padding:6px 10px"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></div>'; }).join("") || '<div style="color:var(--mut);font-size:14px">Nothing yet.</div>';
     }
 
-    function stepMonth(delta) { view.setMonth(view.getMonth() + delta); YR = String(view.getFullYear()); render(); }
+    function stepMonth(delta) { view = new Date(view.getFullYear(), view.getMonth() + delta, 1); YR = String(view.getFullYear()); render(); }
     $("reptog").onclick = function () { setReportDrawer($("repdrawer").style.display === "none"); };
     $("logl").onclick = async function (ev) { var b = ev.target.closest("[data-l]"); if (!b) return; if (await ask("Delete log line?")) { S.log.splice(parseInt(b.getAttribute("data-l"), 10), 1); save(); render(); } };
     $("lc").onclick = async function () { if (S.log.length && await ask("Clear log?")) { S.log = []; save(); render(); } };
@@ -997,11 +1049,11 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       if (Date.now() - (this.lastAdd || 0) < 700) return; this.lastAdd = Date.now();
       var extraDesc = $("cato").value.trim();
       var noteVal = $("note").value.trim();
-      var e = { id: Date.now(), date: $("date").value || iso(new Date()), amount: sign * a, note: noteVal, at: stamp(), cat: sign < 0 ? (($("cat").value === "Other" || $("cat").value === "Other fixed") && extraDesc ? $("cat").value + ": " + extraDesc : $("cat").value) : "" };
+      var e = { id: nextId(), date: $("date").value || iso(new Date()), amount: sign * a, note: noteVal, at: stamp(), cat: sign < 0 ? (($("cat").value === "Other" || $("cat").value === "Other fixed") && extraDesc ? $("cat").value + ": " + extraDesc : $("cat").value) : "" };
       if (noteVal) queueTranslate(noteVal);
       if (sign < 0 && ($("cat").value === "Other" || $("cat").value === "Other fixed") && extraDesc) queueTranslate(extraDesc);
       var gv = parseFloat($("gal").value); if (sign < 0 && $("cat").value === "Gas" && gv > 0) e.gal = gv;
-      var mv = parseFloat($("mil").value); if (sign < 0 && ($("cat").value === "Gas" || $("cat").value === "Oil change") && !isNaN(mv) && mv >= 0) { S.odo = S.odo || []; var o = { id: Date.now() + 1, date: e.date, val: mv, why: e.cat, at: stamp() }; S.odo.push(o); e.oid = o.id; }
+      var mv = parseFloat($("mil").value); if (sign < 0 && ($("cat").value === "Gas" || $("cat").value === "Oil change") && !isNaN(mv) && mv >= 0) { S.odo = S.odo || []; var o = { id: Math.max(nextId(), e.id + 1), date: e.date, val: mv, why: e.cat, at: stamp() }; S.odo.push(o); e.oid = o.id; }
       S.entries.push(e); log("Added " + fmtc(e.cat) + money(e.amount) + " on " + e.date);
       $("amt").value = ""; $("note").value = ""; $("cato").value = ""; $("mil").value = ""; $("gal").value = "";
       var d = new Date(e.date + "T00:00:00"); view = new Date(d.getFullYear(), d.getMonth(), 1); YR = String(d.getFullYear()); render(); if (OK) tell("Added ✓", true);

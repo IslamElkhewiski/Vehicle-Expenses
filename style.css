@@ -145,10 +145,11 @@
     }
 
     .big {
-      font-size: clamp(34px, 9vw, 44px);
+      font-size: clamp(26px, 8.2vw, 44px);
       font-weight: 700;
       letter-spacing: -.03em;
-      margin: 6px 0 10px
+      margin: 6px 0 10px;
+      overflow-wrap: anywhere
     }
 
     .row {
@@ -472,9 +473,11 @@
     .bh {
       display: flex;
       justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
       font-size: 14px;
       margin-bottom: 5px;
-      gap: 8px
+      gap: 4px 8px
     }
 
     .bh i {
@@ -611,7 +614,7 @@
       width: 100%;
       height: auto;
       display: block;
-      overflow: visible
+      overflow: hidden
     }
 
     .rep-card {
