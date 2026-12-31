@@ -23,6 +23,7 @@
   <script src="extra.js" defer></script>
   <script src="fold.js" defer></script>
   <script src="plus.js" defer></script>
+  <script src="features.js" defer></script>
   <script src="health.js" defer></script>
 </head>
 
@@ -69,7 +70,7 @@
         <use href="#i-car" />
       </svg></div>
     <div>
-      <h1>Vehicle expenses <span class="ver-badge" id="appver">v28</span></h1>
+      <h1>Vehicle expenses <span class="ver-badge" id="appver">v29</span></h1>
       <p id="carname">Fuel, upkeep and balance</p>
     </div>
   </header>
@@ -245,6 +246,8 @@
       <button type="button" class="lnk" id="rs">Restore</button>
       <button type="button" class="lnk" id="seedbtn">Recover auto-backup</button>
       <button type="button" class="lnk" id="lc">Clear log</button>
+      <button type="button" class="lnk danger" id="rcar">Reset this car</button>
+      <button type="button" class="lnk danger" id="rall">Reset everything</button>
     </div>
     <textarea id="bt" rows="9"
       style="display:none;width:100%;margin-bottom:8px;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font-size:14px"></textarea>
@@ -258,7 +261,7 @@
 
   <div class="card" id="changelogcard">
     <div class="sec">
-      <h2>What's new</h2><span class="ver-badge" id="clver">v28 · 30 Dec 2026</span>
+      <h2>What's new</h2><span class="ver-badge" id="clver">v29 · 31 Dec 2026</span>
     </div>
     <div id="changelogbody"></div>
   </div>

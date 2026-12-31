@@ -30,7 +30,7 @@
 
 /* Shrink long numbers so they stay inside their boxes. View only. */
 (function () {
-  var Q = ".big,.pm b,.tile b,.sp-pill b,.tax-box b,.oil-big", t;
+  var Q = ".big,.pm b,.tile b,.sp-pill b,.tax-box b,.oil-big,.inc-box b", t;
   function fit() {
     document.querySelectorAll(Q).forEach(function (e) {
       e.style.fontSize = ""; if (!e.clientWidth) return;

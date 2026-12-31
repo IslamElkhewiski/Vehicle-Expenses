@@ -37,7 +37,7 @@
           });
           if (S.dmv && S.dmv.dueDate && !okDate(S.dmv.dueDate)) bad.push("bad DMV due date (" + c.name + ")");
           var tcH = taxCompare(null);
-          if ((tcH.actualC + tcH.ticketC) !== (op + fx) || tcH.grossActualC !== (op + fx)) bad.push("tax actual mismatch: " + c.name);
+          if (tcH.actualC !== Math.round(Math.max(0, op + fx - tcH.ticketC) * tcH.biz / 100) || tcH.grossActualC !== (op + fx)) bad.push("tax actual mismatch: " + c.name);
           if (tcH.ok && tcH.diffC !== Math.abs(tcH.stdC - tcH.actualC)) bad.push("tax diff mismatch: " + c.name);
           if (c.d === keep && $("rem").textContent !== money((dp - op) / 100 || 0)) bad.push("balance on screen is wrong");
         });

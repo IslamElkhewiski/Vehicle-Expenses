@@ -1328,3 +1328,8 @@ body{min-height:100dvh;max-width:480px;background:radial-gradient(520px 380px at
 .inc-row .ok{color:var(--ok)}
 .inc-row .bad{color:var(--bad)}
 .fold>.sec{cursor:pointer}
+
+/* v29: guide buttons equal in both languages */
+.hactions{display:grid;grid-template-columns:1fr 1fr}
+.hactions .lnk{min-width:0;height:40px;padding:0 8px;font:600 13px/1 system-ui,sans-serif;white-space:nowrap;overflow:hidden}
+.inc-row{flex-wrap:wrap;gap:4px}

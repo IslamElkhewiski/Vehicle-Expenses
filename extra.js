@@ -41,7 +41,7 @@
     var b = this; b.classList.add("busy");
     try {
       await stamped();
-      var files = ["./", "index.html", "style.css", "guard.js", "app.js", "extra.js", "health.js", "fold.js", "plus.js", "sw.js", "manifest.webmanifest"];
+      var files = ["./", "index.html", "style.css", "guard.js", "app.js", "extra.js", "health.js", "fold.js", "plus.js", "features.js", "irs-rates.json", "sw.js", "manifest.webmanifest"];
       await Promise.all(files.map(function (f) { return fetch(f, { cache: "reload" }).then(function (r) { if (!r.ok) throw 0; }); }));
       var reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
       if (reg) await reg.update();
@@ -214,11 +214,33 @@
     }
   });
 
+  /* v29 */
+  GUIDE_DATA.sections.push({
+    en: { h: "New in this version", items: [
+      ["Odometer warning", "If a reading is lower than before, or jumps more than 5,000 miles, the app asks you.\n1. No = go back and fix it.\n2. Yes = save it as typed."],
+      ["Business use % (tax)", "Reports > Show > Tax box. Write how much of your driving is work (100 = all work). It applies to both tax methods."],
+      ["IRS rate: Check and Auto", "Auto rate removes a rate you typed. Check rate reads the file irs-rates.json that comes with the app, not the IRS website. 2026 uses two rates automatically."],
+      ["Debt (old balance)", "To carry an old debt: Withdraw > choose Debt > amount > Add. It lowers the balance, shows in reports, and is left out of the tax comparison."],
+      ["Reset", "Log > Reset this car, or Reset everything. The app asks twice. A copy is kept: Log > Recover auto-backup."],
+      ["Arabic translation", "Write in Arabic as you like. It is sent to Google Translate (or MyMemory) and needs internet. If some text is not translated, connect and export again."],
+      ["Self-check and repair", "The app checks itself every minute. It fixes duplicate record numbers and broken odometer links, without deleting any money record."]
+    ] },
+    ar: { h: "الجديد في النسخة دي", items: [
+      ["تنبيه العداد", "لو القراءة أقل من اللي قبلها أو زادت أكتر من 5000 ميل، التطبيق بيسألك.\n1. No = ارجع صلحها.\n2. Yes = احفظها زي ما هي."],
+      ["نسبة استخدام الشغل (الضرايب)", "Reports ثم Show ثم مربع Tax. اكتب نسبة سواقتك للشغل (100 = كله شغل). بتتطبق على الطريقتين."],
+      ["سعر IRS: زرار Check وزرار Auto", "Auto rate بيلغي السعر اللي كتبته بإيدك. Check rate بيقرا ملف irs-rates.json اللي مع التطبيق، مش موقع IRS. وسنة 2026 ليها سعرين بيتحسبوا لوحدهم."],
+      ["الدين القديم (Debt)", "Withdraw ثم اختار Debt ثم المبلغ ثم Add. بيتخصم من الرصيد وبيظهر في التقارير، ومش بيدخل في مقارنة الضرايب."],
+      ["Reset (البدء من جديد)", "من Log: زرار Reset this car للعربية دي، أو Reset everything لكل حاجة. بيسألك مرتين وبيحتفظ بنسخة ترجعها من Recover auto-backup."],
+      ["ترجمة العربي", "اكتب عربي براحتك. الكلام بيتبعت لـ Google Translate (أو MyMemory) ومحتاج نت. لو حاجة ما اترجمتش، وصل النت ونزل الملف تاني."],
+      ["الفحص والإصلاح الداخلي", "التطبيق بيفحص نفسه كل دقيقة، وبيصلح أرقام القيود المتكررة وربط العداد المكسور من غير ما يمسح أي قيد فلوس."]
+    ] }
+  });
+
   /* one icon set for the app, How to use and the PDF guide */
   var ICON = {"refresh": "M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5", "help": "M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18h.01", "show": "M6 9l6 6 6-6", "car": "M5 11l2-5h10l2 5M4 11h16v6H4zM7 17v2M17 17v2M7 14h.01M17 14h.01", "plus": "M12 5v14M5 12h14", "minus": "M5 12h14", "edit": "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3", "x": "M6 6l12 12M18 6L6 18", "money": "M3 6h18v12H3zM12 9a3 3 0 1 0 .01 0M6 9h.01M18 15h.01", "chart": "M4 20V10M10 20V4M16 20v-7M3 20h18", "file": "M6 2h8l5 5v15H6zM14 2v5h5M9 13h7M9 17h7", "grid": "M4 4h16v16H4zM4 10h16M10 4v16", "image": "M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4M15 8h.01", "log": "M3 12a9 9 0 1 0 3-7L3 8M3 3v5h5M12 7v5l3 2", "save": "M12 3v12M7 10l5 5 5-5M4 21h16", "restore": "M12 21V9M7 14l5-5 5 5M4 3h16", "oil": "M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z", "tire": "M12 3a9 9 0 1 0 .01 0M12 8a4 4 0 1 0 .01 0M12 3v5M12 16v5M3 12h5M16 12h5", "card": "M3 5h18v14H3zM7 10h5M7 14h9", "gas": "M5 21V4h9v17M3 21h13M7 7h5v4H7zM14 9h3v8a2 2 0 0 0 4 0V8l-3-3"};
   function gi(n) { return '<svg class="gi" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + ICON[n] + '"/></svg>'; }
   function pick(t) {
-    var map = [[/tire/i, "tire"], [/oil/i, "oil"], [/DMV/i, "card"], [/tank|MPG/i, "gas"], [/income/i, "money"], [/balance/i, "money"], [/restore/i, "restore"], [/back up|backup/i, "save"], [/report|tax|mileage/i, "chart"], [/download/i, "file"], [/car/i, "car"], [/note|entry|expense/i, "edit"]];
+    var map = [[/debt|business/i, "money"], [/reset/i, "restore"], [/translat/i, "edit"], [/check/i, "log"], [/odometer/i, "gas"], [/tire/i, "tire"], [/oil/i, "oil"], [/DMV/i, "card"], [/tank|MPG/i, "gas"], [/income/i, "money"], [/balance/i, "money"], [/restore/i, "restore"], [/back up|backup/i, "save"], [/report|tax|mileage/i, "chart"], [/download/i, "file"], [/car/i, "car"], [/note|entry|expense/i, "edit"]];
     for (var i = 0; i < map.length; i++) if (map[i][0].test(t)) return map[i][1];
     return "help";
   }

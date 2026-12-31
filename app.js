@@ -10,8 +10,9 @@
  *    Ticket excluded from Tax Comparison ONLY (kept in spending totals), and
  *    donutCenterText / fitPdfFont overflow guards. See RELEASE_CHECKLIST.md.
  */
-var APP_VERSION = "v28", APP_DATE = "30 Dec 2026";
+var APP_VERSION = "v29", APP_DATE = "31 Dec 2026";
 var CHANGELOG = [
+  { v: "v29", d: "31 Dec 2026", ar: ["تنبيه لقراءة العداد الغريبة.", "نسبة استخدام الشغل وزرار Auto rate.", "تصنيف Debt للدين القديم وأزرار Reset.", "ترجمة أحسن، وإصلاح الأرقام المقصوصة وحجم أزرار الدليل.", "فحص داخلي بيصلح المشاكل البسيطة."], items: ["Warning for unusual odometer readings.", "Business use % and Auto rate.", "Debt category and Reset buttons.", "Better translation, no clipped numbers, even guide buttons.", "Self-check repairs small data problems."] },
   { v: "v28", d: "30 Dec 2026", ar: ["تحديث دليل الاستخدام وملفات الـ PDF عشان يشرحوا الـ 3 أقسام الكاملة في تقارير PDF وExcel.", "إضافة قواعد الصيانة والتسليم (RELEASE_CHECKLIST.md) عشان أي تحديث جاي يحافظ على الدليل وتوافق الإصدارات.", "إضافة فحص سريع في health.js لتطابق الإصدارات واكتمال الدليل بالعربي والإنجليزي."], items: ["Updated How to use & EN/AR Guide PDF to explain all 3 full sections inside exported PDF & Excel reports.", "Added MAINTAINER_GUIDE handoff contract (app.js, extra.js, RELEASE_CHECKLIST.md).", "Added lightweight version & bilingual GUIDE_DATA check in health.js."] },
   { v: "v27", d: "30 Dec 2026", ar: ["ملفات الـ PDF وExcel بقت تشمل الـ 3 أقسام كاملة: المصاريف، مقارنة الضرايب، والدخل قصاد المصاريف.", "تظبيط حجم الخطوط تلقائيًا وحماية الصفحات في الـ PDF من أي تداخل أو قص.", "إضافة أعمدة Income وNet Profit في ملف Excel السنوي."], items: ["PDF & Excel exports now include all 3 sections: Expenses, Tax Deduction Comparison (with 2026 split rate & excluded Ticket), and Income vs Expenses.", "Added auto-fit font sizing and page-break guards in PDF boxes.", "Added Income and Net Profit columns to the Yearly Excel Curve sheet."] },
   { v: "v26", d: "30 Dec 2026", ar: ["تصليح تعديل قيود البنزين وحفظ علامة التانك الجزئي.", "كل المربعات بتتقفل وتفتح، والرصيد الرئيسي بس ثابت.", "خيار عداد لـ Other وعلامة صيانة لـ Other وRepair.", "3 تقارير سنوية واضحة: مصاريف، ضرايب، ودخل قصاد مصاريف.", "زرار مباشر للتحقق من سعر الـ IRS الرسمي.", "دليل استخدام موسّع وبسيط بالعربي والإنجليزي."], items: ["Fixed editing entries and saving partial full-tank flag.", "Every secondary panel is collapsible; only the main balance stays open.", "Added Track mileage toggle for Other and Count as Maintenance flag.", "Added 3 Yearly report tabs: Expenses, Tax, and Income vs Expenses.", "Added honest IRS.gov rate link and optional irs-rates.json check.", "Expanded simple step-by-step How to use & EN/AR Guide PDF."] },
@@ -101,7 +102,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       (Array.isArray(x.rec) ? x.rec : []).forEach(function (q) { if (q && nm(q.id) !== null && dt(q.next) && nm(q.amt) > 0 && [1, 6, 12].indexOf(q.every) > -1) o.rec.push({ id: q.id, cat: str(q.cat, 80), amt: q.amt, every: q.every, next: q.next }); });
       if (nm(x.biz) !== null && x.biz >= 0 && x.biz <= 100) o.biz = x.biz;
       if (x.tr && typeof x.tr === "object") {
-        Object.keys(x.tr).slice(0, 500).forEach(function (k) {
+        Object.keys(x.tr).slice(-5000).forEach(function (k) {
           if (typeof x.tr[k] === "string") o.tr[k.slice(0, 400)] = x.tr[k].slice(0, 400);
         });
       }
@@ -233,16 +234,16 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       tell.t = setTimeout(function () { e.textContent = ""; }, good ? 2500 : 9000);
     }
     function fmtc(c) { return c ? c + " " : ""; }
-    function slug() { return car().name.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "car"; }
+    function slug() { return T(car().name).replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "car"; }
     function fname(part) { return "Vehicle_Expenses_" + slug() + "_" + part; }
-    function pdfCar() { return car().name.replace(/[^\x20-\x7E]/g, "").trim(); }
+    function pdfCar() { return T(car().name).replace(/[^\x20-\x7E]/g, "").trim(); }
 
     var TR_PENDING = {};
     /* offline car dictionary: used first; other words go to online translation. "Arabic|Arabic=English" */
-    var NOUNS = "بنزين|وقود=gas;زيت=oil;كارتة|كارته|بوابة=toll;مرور=DMV;سموج=smog check;زوايا=alignment;لوحة|لوحات|نمرة|نمر=license plate;مسمار=nail;بنشر=flat tire;رقعة|لحام=patch;برابريز=windshield;ملاكي=sedan;فلتر|فلاتر=filter;هوا|هواء=air;مكيف|تكييف=AC;فريون=freon;فرامل|فرمل|فرملة=brake;تيل|فحمات=brake pads;طنابير|هوبات|ديسكات=rotors;كاوتش|كفر|كفرات|اطار|اطارات|عجل|عجلة=tire;جنط|جنوط=rim;بطارية=battery;دينامو=alternator;مارش|سلف=starter;بوجيه|بوجيهات=spark plugs;موتور|محرك|ماتور=engine;فتيس|جير|قير=transmission;دبرياج|كلتش=clutch;ردياتير|رديتر=radiator;مياه|ميه|ماء=water;سير|سيور=belt;طرمبة|طلمبة=pump;مساعدين|مساعد=shocks;عفشة=suspension;دركسيون=steering;شكمان|عادم=exhaust;لمبة|لمبه|لمبات=bulb;نور|انوار|فانوس|فوانيس=light;مساحات|مساحة=wipers;زجاج|ازاز=glass;مراية|مرايا=mirror;باب=door;كرسي|كراسي=seat;فرش=upholstery;دواسات=floor mats;اكصدام|اكسدام=bumper;رفرف=fender;كبوت=hood;شنطة=trunk;دهان|بوية=paint;سمكرة=body work;كهربا|كهرباء=electrical;حساس=sensor;فيوز=fuse;خرطوم=hose;مروحة=fan;عربية|سيارة=car;مخالفة|غرامة=ticket;تأمين=insurance;تسجيل|رخصة|استمارة=registration;فحص=inspection;ركنة|باركينج|موقف=parking;رسوم=fees;طريق=road;ونش|سطحة=towing;ميكانيكي=mechanic;مصنعية=labor;قطع غيار=spare parts;اكسسوارات=accessories;شاحن=charger;موبايل|تليفون=phone;شهر=month;سنة=year;محطة=station;مغسلة=car wash";
-    var VERBS = "تغيير|غيار=change;تدوير|تبديل=rotation;تلميع=detailing;تصليح|اصلاح|صيانة=repair;غسيل=wash;تركيب=installation;ترصيص=balancing;ضبط|وزن=alignment;تعبئة|شحن=refill;تنظيف=cleaning;كشف=check;تجديد=renewal;نفخ=inflation";
+    var NOUNS = "بنزين|وقود=gas;زيت=oil;كارتة|كارته|بوابة=toll;مرور=DMV;سموج=smog check;زوايا=alignment;لوحة|لوحات|نمرة|نمر=license plate;مسمار=nail;بنشر=flat tire;رقعة|لحام=patch;برابريز=windshield;ملاكي=sedan;فلتر|فلاتر=filter;هوا|هواء=air;مكيف|تكييف=AC;فريون=freon;فرامل|فرمل|فرملة=brake;تيل|فحمات=brake pads;طنابير|هوبات|ديسكات=rotors;كاوتش|كفر|كفرات|اطار|اطارات|عجل|عجلة=tire;جنط|جنوط=rim;بطارية=battery;دينامو=alternator;مارش|سلف=starter;بوجيه|بوجيهات=spark plugs;موتور|محرك|ماتور=engine;فتيس|جير|قير=transmission;دبرياج|كلتش=clutch;ردياتير|رديتر=radiator;مياه|ميه|ماء=water;سير|سيور=belt;طرمبة|طلمبة=pump;مساعدين|مساعد=shocks;عفشة=suspension;دركسيون=steering;شكمان|عادم=exhaust;لمبة|لمبه|لمبات=bulb;نور|انوار|فانوس|فوانيس=light;مساحات|مساحة=wipers;زجاج|ازاز=glass;مراية|مرايا=mirror;باب=door;كرسي|كراسي=seat;فرش=upholstery;دواسات=floor mats;اكصدام|اكسدام=bumper;رفرف=fender;كبوت=hood;شنطة=trunk;دهان|بوية=paint;سمكرة=body work;كهربا|كهرباء=electrical;حساس=sensor;فيوز=fuse;خرطوم=hose;مروحة=fan;عربية|سيارة=car;مخالفة|غرامة=ticket;تأمين=insurance;تسجيل|رخصة|استمارة=registration;فحص=inspection;ركنة|باركينج|موقف=parking;رسوم=fees;طريق=road;ونش|سطحة=towing;ميكانيكي=mechanic;مصنعية=labor;قطع غيار=spare parts;اكسسوارات=accessories;شاحن=charger;موبايل|تليفون=phone;شهر=month;شهور|اشهر=months;سنة=year;محطة=station;مغسلة=car wash";
+    var VERBS = "تغيير|غيار|غيرت=change;تدوير|تبديل=rotation;تلميع=detailing;تصليح|اصلاح|صيانة=repair;غسيل=wash;تركيب=installation;ترصيص=balancing;ضبط|وزن=alignment;تعبئة|شحن=refill;تنظيف=cleaning;كشف=check;تجديد=renewal;نفخ=inflation";
     var ADJ = "امامي|امامية|قدام|قدامي|قدامية=front;خلفي|خلفية|ورا|وراني=rear;يمين=right;شمال|يسار=left;جديد|جديدة=new;مستعمل=used;شهري=monthly;سنوي=yearly;كامل=full";
-    var WORDS = "و=and;مع=with;في|عند=at;من=from;ل|علي=for;تاني=again;كمان=also";
+    var WORDS = "و=and;مع=with;في|عند=at;من=from;ل=for;تاني=again;كمان=also";
     function norm(s) { return s.replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي"); }
     var DICT = new Map();
     [[NOUNS, "n"], [VERBS, "v"], [ADJ, "a"], [WORDS, "w"]].forEach(function (g) {
@@ -326,8 +327,6 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       if (!text || !hasArabic(text)) return;
       S.tr = S.tr || {};
       if (S.tr[text]) return;
-      var local = dictTranslate(text);
-      if (local) { S.tr[text] = local.slice(0, 400); save(true); return; }
       if (TR_PENDING[text]) return;
       var tr = S.tr;
       TR_PENDING[text] = (async function () {
@@ -347,18 +346,19 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       })();
     }
     function translateEntries(list) {
+      queueTranslate(car().name);
       (list || []).forEach(function (e) {
         if (e.cat && e.cat.indexOf(": ") > -1) queueTranslate(e.cat.split(": ").slice(1).join(": "));
         if (e.note) queueTranslate(e.note);
       });
     }
 
-    var OPS = ["Gas", "Oil change", "Car wash", "Tires", "Ticket", "Other"], FIX = ["Registration", "Insurance", "Smog check", "Other fixed"];
+    var OPS = ["Gas", "Oil change", "Car wash", "Tires", "Ticket", "Debt", "Other"], FIX = ["Registration", "Insurance", "Smog check", "Other fixed"];
     function fillCats() {
       var h = function (l, a) { return '<optgroup label="' + l + '">' + a.map(function (c) { return "<option>" + c + "</option>"; }).join("") + "</optgroup>"; };
       $("cat").innerHTML = $("ec").innerHTML = h("Operating", OPS) + h("Fixed", FIX);
     }
-    var CATCOL = { "Gas": "#2563eb", "Oil change": "#7c3aed", "Car wash": "#0891b2", "Tires": "#ea580c", "Ticket": "#dc2626", "Other": "#d97706", "Registration": "#0f766e", "Insurance": "#4f46e5", "Smog check": "#ca8a04", "Other fixed": "#9333ea" };
+    var CATCOL = { "Gas": "#2563eb", "Oil change": "#7c3aed", "Car wash": "#0891b2", "Tires": "#ea580c", "Ticket": "#dc2626", "Debt": "#be185d", "Other": "#d97706", "Registration": "#0f766e", "Insurance": "#4f46e5", "Smog check": "#ca8a04", "Other fixed": "#9333ea" };
     var RMODE = "month", RK = "total", YVIEW = "expenses";
     var KL = { op: "Operating expenses only", fixed: "Fixed expenses only", total: "Total (operating + fixed)" };
     function catKey(c) {
@@ -527,23 +527,26 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       else if (daysLeft <= 90) { state = "soon"; label = "Window open"; }
       return { dueDate: due, daysLeft: daysLeft, state: state, label: label, windowOpen: daysLeft >= 0 && daysLeft <= 90 };
     }
-    var DEFAULT_IRS_RATES = { "2024": 0.67, "2025": 0.70, "2026": 0.76, "2027": 0.765 };
+    var DEFAULT_IRS_RATES = { "2023": 0.655, "2024": 0.67, "2025": 0.70, "2026": 0.76, "2027": 0.765 };
     function getIrsRate(yr) {
       var y = String(yr || "");
       if (S && S.tax && S.tax.rates && typeof S.tax.rates[y] === "number" && isFinite(S.tax.rates[y]) && S.tax.rates[y] > 0) return S.tax.rates[y];
-      return DEFAULT_IRS_RATES[y] || 0.70;
+      return DEFAULT_IRS_RATES[y] || (y > "2027" ? DEFAULT_IRS_RATES["2027"] : 0.70);
     }
+    function bizPct() { return typeof S.biz === "number" ? S.biz : 100; }
     function taxCompare(pre, rateOverride) {
+      if (!pre) return taxAllYears();
+      var biz = bizPct();
       var st = stats(pre, "total");
       var yrKey = pre ? pre.slice(0, 4) : String(new Date().getFullYear());
       var auto = !(S.tax && S.tax.rates && S.tax.rates[yrKey]);
       var rate = (typeof rateOverride === "number" && isFinite(rateOverride) && rateOverride > 0) ? rateOverride : getIrsRate(yrKey);
       var actualOpC = toCents(st.spOp), actualFxC = toCents(st.spFx), grossActualC = actualOpC + actualFxC;
-      var ticketC = Math.max(0, toCents(st.by["Ticket"] || 0));
-      var actualC = Math.max(0, grossActualC - ticketC);
+      var ticketC = Math.max(0, toCents(st.by["Ticket"] || 0) + toCents(st.by["Debt"] || 0));
+      var actualC = Math.round(Math.max(0, grossActualC - ticketC) * biz / 100);
       var miles = (st.miles !== null && st.miles > 0) ? st.miles : null;
       if (miles === null) {
-        return { ok: false, reason: "insufficient_miles", yrKey: yrKey, rate: rate, miles: st.miles, stdC: null, actualOpC: actualOpC, actualFxC: actualFxC, grossActualC: grossActualC, ticketC: ticketC, actualC: actualC, winner: null, diffC: null };
+        return { biz: biz, ok: false, reason: "insufficient_miles", yrKey: yrKey, rate: rate, miles: st.miles, stdC: null, actualOpC: actualOpC, actualFxC: actualFxC, grossActualC: grossActualC, ticketC: ticketC, actualC: actualC, winner: null, diffC: null };
       }
       /* IRS 2026: 72.5c Jan-Jun, 76c Jul-Dec */
       if (yrKey === "2026" && auto && !rateOverride) {
@@ -557,10 +560,18 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         }
         rate = (h1 * 0.725 + (miles - h1) * 0.76) / miles;
       }
-      var stdC = Math.round(miles * rate * 100);
+      var stdC = Math.round(miles * rate * biz);
       var diffC = Math.abs(stdC - actualC);
       var winner = stdC > actualC ? "mileage" : (actualC > stdC ? "actual" : "tie");
-      return { ok: true, yrKey: yrKey, rate: rate, miles: miles, stdC: stdC, actualOpC: actualOpC, actualFxC: actualFxC, grossActualC: grossActualC, ticketC: ticketC, actualC: actualC, winner: winner, diffC: diffC };
+      return { biz: biz, ok: true, yrKey: yrKey, rate: rate, miles: miles, stdC: stdC, actualOpC: actualOpC, actualFxC: actualFxC, grossActualC: grossActualC, ticketC: ticketC, actualC: actualC, winner: winner, diffC: diffC };
+    }
+    /* all time: every year is priced with its own rate */
+    function taxAllYears() {
+      var st = stats(null, "total"), biz = bizPct(), std = 0, miles = 0;
+      yearsList().forEach(function (y) { var t = taxCompare(y); if (t.ok) { std += t.stdC; miles += t.miles; } });
+      var gross = toCents(st.spOp) + toCents(st.spFx), ex = toCents(st.by["Ticket"] || 0) + toCents(st.by["Debt"] || 0);
+      var act = Math.round(Math.max(0, gross - ex) * biz / 100);
+      return { ok: miles > 0, biz: biz, yrKey: "All years", rate: miles && biz ? std / miles / biz : 0, miles: miles, stdC: std, actualOpC: toCents(st.spOp), actualFxC: toCents(st.spFx), grossActualC: gross, ticketC: ex, actualC: act, winner: std > act ? "mileage" : (act > std ? "actual" : "tie"), diffC: Math.abs(std - act) };
     }
     function renderChangelog() {
       var vb = $("appver"), cv = $("clver"), cb = $("changelogbody");
@@ -831,6 +842,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     }
 
     function checkOfficialIrsRate(yrKey) {
+      if (yrKey === "2026") { tell("2026 has two rates. The app applies both automatically.", true); return; }
       var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
       var tm = ctrl ? setTimeout(function () { ctrl.abort(); }, 3000) : null;
       return fetch("./irs-rates.json", { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
@@ -861,10 +873,12 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       return '<div class="tax-card"><div class="tax-hd"><span>Tax Deduction Comparison (' + esc(tc.yrKey) + ')</span>' +
         '<label class="tax-rate" for="taxratein">IRS $/mi <input id="taxratein" type="number" step="0.005" min="0.01" max="5" value="' + Math.round(tc.rate * 1000) / 1000 + '"></label></div>' +
         (isSplit26 ? '<div class="irs-split">2026 IRS split rate active: <b>$0.725/mi</b> (Jan–Jun) &amp; <b>$0.760/mi</b> (Jul–Dec). Type a number above to override.</div>' : '') +
-        '<div class="irs-links"><a href="https://www.irs.gov/tax-professionals/standard-mileage-rates" target="_blank" rel="noopener noreferrer">Open IRS.gov ↗</a><button type="button" id="irscheckbtn">Check rate</button></div>' +
+        '<div class="irs-links"><a href="https://www.irs.gov/tax-professionals/standard-mileage-rates" target="_blank" rel="noopener noreferrer">Open IRS.gov ↗</a><button type="button" id="irscheckbtn">Check rate</button><button type="button" id="irsauto">Auto rate</button></div>' +
+        '<div class="irs-links"><label class="tax-rate">Business use % <input id="bizin" type="number" min="0" max="100" value="' + tc.biz + '"></label></div>' +
+        (DEFAULT_IRS_RATES[tc.yrKey] ? "" : '<div class="irs-split">No built-in rate for ' + esc(tc.yrKey) + '. Check IRS.gov.</div>') +
         '<div class="tax-grid">' +
-        '<div class="tax-box' + (tc.winner === "mileage" ? " win" : "") + '"><i>Standard Mileage</i><b>' + (tc.ok ? usd(fromCents(tc.stdC)) : "—") + '</b><small>' + (tc.ok ? num(tc.miles) + " mi × $" + tc.rate.toFixed(3) : "Need 2+ odometer readings") + '</small></div>' +
-        '<div class="tax-box' + (tc.winner === "actual" ? " win" : "") + '"><i>Actual Expenses</i><b>' + usd(fromCents(tc.actualC)) + '</b><small>Op ' + usd(fromCents(tc.actualOpC)) + " + Fixed " + usd(fromCents(tc.actualFxC)) + (tc.ticketC > 0 ? '<br><span style="color:#fb923c">Excluded ' + usd(fromCents(tc.ticketC)) + ' non-deductible Ticket(s)</span>' : '') + '</small></div>' +
+        '<div class="tax-box' + (tc.winner === "mileage" ? " win" : "") + '"><i>Standard Mileage</i><b>' + (tc.ok ? usd(fromCents(tc.stdC)) : "—") + '</b><small>' + (tc.ok ? num(tc.miles) + " mi × " + tc.biz + "% × $" + tc.rate.toFixed(3) : "Need 2+ odometer readings") + '</small></div>' +
+        '<div class="tax-box' + (tc.winner === "actual" ? " win" : "") + '"><i>Actual Expenses</i><b>' + usd(fromCents(tc.actualC)) + '</b><small>Op ' + usd(fromCents(tc.actualOpC)) + " + Fixed " + usd(fromCents(tc.actualFxC)) + (tc.ticketC > 0 ? '<br><span style="color:#fb923c">Excluded ' + usd(fromCents(tc.ticketC)) + ' non-deductible (Ticket / Debt)</span>' : '') + '</small></div>' +
         '</div>' +
         (tc.ok ? '<div class="tax-win">' + esc(tWin) + '</div>' : '<div class="tax-note" style="color:#fb923c">Save odometer readings on at least two entries in this period to compare Standard Mileage vs Actual Expenses.</div>') +
         '<div class="tax-note">Estimate only — confirm current IRS rate and business-use % with your tax preparer.</div></div>';
@@ -976,6 +990,9 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       $("repbody").innerHTML = h;
       var icb = $("irscheckbtn");
       if (icb) icb.onclick = function () { checkOfficialIrsRate(tc.yrKey); };
+      var au = $("irsauto"), bz = $("bizin");
+      if (au) au.onclick = function () { if (S.tax && S.tax.rates) delete S.tax.rates[tc.yrKey]; save(); renderReport(); tell("Automatic rate restored ✓", true); };
+      if (bz) bz.onchange = function () { var v = parseFloat(this.value); if (!(v >= 0 && v <= 100)) { tell("Enter 0 to 100."); return; } S.biz = v; save(); renderReport(); };
       var tri = $("taxratein");
       if (tri) tri.onchange = function () {
         var v = parseFloat(this.value);
@@ -1058,8 +1075,9 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         translateEntries(S.entries);
         var pending = Object.keys(TR_PENDING).map(function (k) { return TR_PENDING[k]; });
         if (pending.length) {
-          await Promise.race([Promise.allSettled(pending), new Promise(function (res) { setTimeout(res, 2500); })]);
+          await Promise.race([Promise.allSettled(pending), new Promise(function (res) { setTimeout(res, 8000); })]);
         }
+        if (S.entries.some(function (e) { return hasArabic(T(e.note)) || hasArabic(T(e.cat)); })) tell("Some Arabic text is not translated yet. Connect to the internet and export again.");
         await f(a, b);
       } finally { ids.forEach(function (i) { $(i).disabled = false; }); renderReport(); }
     }
@@ -1320,7 +1338,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
 
     function buildKindSheetRows(pre, kind, label) {
       var a = stats(pre, kind), b = stats(null, kind), r2 = function (v, n) { return v === null || v === undefined ? "" : Math.round(v * Math.pow(10, n)) / Math.pow(10, n); };
-      var rows = [["Car", car().name], ["Report Split", KL[kind]], ["Period", label], []];
+      var rows = [["Car", T(car().name)], ["Report Split", KL[kind]], ["Period", label], []];
       if (kind === "op") {
         rows.push(["Metric", label, "All time"], ["Operating Total", r2(a.spOp, 2), r2(b.spOp, 2)], ["Miles", r2(a.miles, 1), r2(b.miles, 1)], ["Cost / mi", a.miles > 0 ? r2(a.spOp / a.miles, 3) : "", b.miles > 0 ? r2(b.spOp / b.miles, 3) : ""], ["Gallons", r2(a.gal, 2), r2(b.gal, 2)], ["MPG", r2(a.mpg, 1), r2(b.mpg, 1)]);
       } else if (kind === "fixed") {
