@@ -42,7 +42,7 @@
     meta: {
       en: {
         title: "Vehicle Expenses Guide",
-        subtitle: "Simple guide to track your gas, upkeep, tires, DMV renewal, and tax savings",
+        subtitle: "Simple guide to track your gas, upkeep, DMV renewal, and tax savings",
         printBtn: "Save as PDF / Print",
         closeBtn: "Close",
         changelogTitle: "What's New",
@@ -51,7 +51,7 @@
       },
       ar: {
         title: "دليل مصروفات العربية",
-        subtitle: "شرح بسيط لمتابعة البنزين، الصيانة، الكاوتش، تجديد الـ DMV، ومقارنة الضرايب",
+        subtitle: "شرح بسيط لمتابعة البنزين، الصيانة، تجديد الـ DMV، ومقارنة الضرايب",
         printBtn: "حفظ كـ PDF / طباعة",
         closeBtn: "إغلاق",
         changelogTitle: "إيه الجديد في التطبيق",
@@ -59,15 +59,7 @@
         footer: "مصروفات العربية · تصميم وتطوير Black Stone"
       }
     },
-    icons: [
-      { sym: "↻", en: ["Refresh", "Gets the newest version of the app. Your saved records stay safe."], ar: ["تحديث", "بيجيب آخر تحديث للتطبيق ومن غير ما يمسح أي بيانات."] },
-      { sym: "?", en: ["How to use", "Opens this guide and lets you save a PDF in English or Arabic."], ar: ["إزاي تستخدمه", "بيفتح الدليل ده وتقدر منه تحفظ نسخة PDF عربي أو إنجليزي."] },
-      { sym: "− / +", en: ["Withdraw / Deposit", "Tap − to log money you spent, or + to add money to your balance."], ar: ["سحب / إيداع", "دوس − لما تصرف فلوس، أو + لما تزود رصيدك."] },
-      { sym: "✎", en: ["Edit", "Change the amount, date, category, miles, or note of any entry."], ar: ["تعديل", "تغيّر بيه المبلغ أو التاريخ أو النوع أو العداد أو الملاحظة."] },
-      { sym: "×", en: ["Delete", "Removes a record after you tap Yes to confirm."], ar: ["حذف", "بيمسح القيد بعد ما تدوس تأكيد."] },
-      { sym: "◷", en: ["Log & Backup", "Shows your history and lets you copy a backup into Notes."], ar: ["السجل والنسخة الاحتياطية", "بيعرض السجل وبيخليك تاخد نسخة احتياطية تحفظها في Notes."] }
-      ,{ sym: "$", en: ["Income & recurring", "The box under Reports: add income, set business use %, and save repeating expenses."], ar: ["الدخل والمتكرر", "المربع اللي تحت Reports: ضيف دخلك وحدد نسبة الشغل واحفظ المصاريف المتكررة."] }
-    ],
+    icons: [{"sym": "refresh", "en": ["Refresh", "Top button. Downloads the newest version and shows when it was last updated. Your records stay."], "ar": ["تحديث", "الزرار اللي فوق. بينزل آخر نسخة ويوريك ميعاد آخر تحديث. قيودك مبتتمسحش."]}, {"sym": "help", "en": ["How to use", "Opens this guide. Choose EN or Arabic, and save either one as PDF."], "ar": ["إزاي تستخدمه", "بيفتح الدليل. اختار عربي أو EN، وتقدر تحفظ أي واحد PDF."]}, {"sym": "show", "en": ["Show / Hide", "Opens or closes a box. The app remembers your choice."], "ar": ["Show / Hide", "بيفتح المربع أو يقفله، والتطبيق بيفتكر اختيارك."]}, {"sym": "car", "en": ["Car", "Pick the car, add a new one, rename or delete it. Each car has its own numbers."], "ar": ["العربية", "اختار العربية أو ضيف واحدة أو غير اسمها أو امسحها. كل عربية بحساباتها."]}, {"sym": "minus", "en": ["Withdraw", "Money you spent: gas, oil, wash, tires, ticket, insurance and so on."], "ar": ["سحب (مصروف)", "الفلوس اللي صرفتها: بنزين، زيت، غسيل، كاوتش، مخالفة، تأمين."]}, {"sym": "plus", "en": ["Deposit", "Money you put into the car balance. It is not income."], "ar": ["إيداع", "فلوس بتحطها في رصيد العربية. ودي مش دخل."]}, {"sym": "money", "en": ["Car income", "What the car earned, for example once a week. Shows income, expenses and profit."], "ar": ["دخل العربية", "اللي العربية كسبته، مثلا كل أسبوع. بيوريك الدخل والمصاريف والربح."]}, {"sym": "oil", "en": ["Oil change", "Miles left until your next oil change. Choose every how many miles, for example 5,000."], "ar": ["تغيير الزيت", "فاضل كام ميل على تغيير الزيت. اختار كل كام ميل، مثلا 5000."]}, {"sym": "card", "en": ["Last service", "Date, cost and miles since your last oil change, tires and car wash. Also your DMV date."], "ar": ["آخر صيانة", "تاريخ وتكلفة وأميال من آخر تغيير زيت وكاوتش وغسيل، ومعاها ميعاد الـ DMV."]}, {"sym": "chart", "en": ["Reports", "Monthly or Yearly. Choose Operating, Fixed or Total. Arrows change the period."], "ar": ["التقارير", "شهري أو سنوي. اختار Operating أو Fixed أو Total، والأسهم بتغير الفترة."]}, {"sym": "file", "en": ["Download PDF", "Report of the chosen period. All-time PDF covers everything."], "ar": ["تنزيل PDF", "تقرير الفترة المختارة. وAll-time PDF فيه كل المدة."]}, {"sym": "grid", "en": ["Excel", "The same report as a spreadsheet file."], "ar": ["Excel", "نفس التقرير في ملف جداول."]}, {"sym": "image", "en": ["Image", "Saves a picture summary of the report."], "ar": ["صورة", "بيحفظ ملخص التقرير كصورة."]}, {"sym": "edit", "en": ["Edit", "The pencil in Records. Change amount, date, category, miles or note."], "ar": ["تعديل", "القلم في Records. غير المبلغ أو التاريخ أو النوع أو العداد أو الملاحظة."]}, {"sym": "x", "en": ["Delete", "Removes one line after you tap Yes."], "ar": ["حذف", "بيمسح سطر واحد بعد ما تدوس Yes."]}, {"sym": "log", "en": ["Log", "History of everything you did, with backup buttons."], "ar": ["السجل", "تاريخ كل اللي عملته، وفيه زراير النسخ الاحتياطي."]}, {"sym": "save", "en": ["Backup", "Backup to Notes saves this car. Backup all cars saves every car. Paste the text into Notes."], "ar": ["نسخة احتياطية", "Backup to Notes للعربية دي، وBackup all cars لكل العربيات. الصق النص في Notes."]}, {"sym": "restore", "en": ["Restore", "Paste a backup and tap Restore now. It replaces the current data."], "ar": ["استرجاع", "الصق النسخة ودوس Restore now. وخلي بالك إنها بتستبدل الحالي."]}],
     sections: [
       {
         en: { h: "Getting Started & Your Cars", items: [
@@ -82,21 +74,21 @@
       {
         en: { h: "Balance & Oil Change", items: [
           ["How your balance works", "Your balance is the money you added minus your everyday driving costs (like gas, oil, wash, tires, and tickets). Fixed bills like insurance and registration are counted in reports but do not lower your balance."],
-          ["Set your oil change once", "Open Maintenance & DMV and type how often you change your oil (default: 5,000 miles or 6 months). Next time you add an Oil change with your mileage and date, the app reminds you when it gets close or overdue."]
+          ["Oil change counter", "Choose every how many miles (default 5,000). Add an Oil change with the odometer. The app counts the miles left from your newest reading."]
         ]},
         ar: { h: "الرصيد وتغيير الزيت", items: [
           ["رصيدك بيتحسب إزاي", "رصيدك = الفلوس اللي حطيتها ناقص المصاريف اليومية (بنزين، زيت، غسيل، كاوتش، مخالفات). المصاريف الثابتة زي التأمين والترخيص بتظهر في التقارير ومبتتخصمش من رصيدك."],
-          ["حدد موعد الزيت مرة واحدة", "افتح Maintenance & DMV واكتب بتغيّر الزيت كل كام ميل أو كام شهر (الافتراضي 5,000 ميل أو 6 شهور). لما تسجّل Oil change بالعداد والتاريخ، التطبيق هينبهك لو قرب الميعاد أو عدّى."]
+          ["عداد تغيير الزيت", "اختار كل كام ميل (الافتراضي 5000). سجل Oil change بقراءة العداد، والتطبيق هيحسب الباقي من آخر قراءة عندك."]
         ]}
       },
       {
-        en: { h: "Tires & DMV Renewal", items: [
-          ["Track Front & Rear tires", "When you add a Tires expense, type your mileage and pick All 4, Front, or Rear. Pick your car type (Sedan, Hybrid/EV, SUV, Delivery, or Custom) for a starting estimate. You can change the miles or years anytime to match what your tire shop wrote."],
-          ["DMV renewal reminder (90 days)", "When you log Registration, type your real expiration date from your DMV notice. The app shows OK (more than 90 days left), Window open (90 days or less), Due soon (30 days or less), or Overdue. After you pay, tap Renewed (+1 yr) to move it to next year."]
+        en: { h: "Last Service & DMV", items: [
+          ["Last service", "Nothing to set. It reads your records and shows when you last did oil, tires and car wash, what it cost, and miles since."],
+          ["DMV date", "Pick the expiration date once. The app shows the days left."]
         ]},
-        ar: { h: "الكاوتش وتجديد الـ DMV", items: [
-          ["متابعة الكاوتش قدام وورا", "لما تسجّل Tires، اكتب قراءة العداد واختار الأربعة (All 4) أو القدّامي (Front) أو الورّاني (Rear). اختار نوع عربيتك علشان يديك رقم تقريبي كبداية، وتقدر دايماً تعدّل الرقم حسب ضمان الكاوتش أو كلام الميكانيكي."],
-          ["تذكير تجديد الـ DMV (قبلها بـ 90 يوم)", "لما تسجّل Registration، اكتب تاريخ الانتهاء المكتوب على ورقة الـ DMV. التطبيق هيقولك الوضع بالظبط: لسه بدري، أو فاضل 90 يوم (النافذة اتفتحت)، أو قرب (30 يوم)، أو متأخر. وبعد ما تدفع دوس Renewed (+1 yr) علشان يحسب السنة الجاية لوحده."]
+        ar: { h: "آخر صيانة والـ DMV", items: [
+          ["آخر صيانة", "مفيش حاجة تظبطها. بيقرا قيودك ويوريك آخر مرة غيرت زيت أو كاوتش أو غسلت، دفعت كام، ومشيت كام ميل من ساعتها."],
+          ["ميعاد الـ DMV", "اختار تاريخ الانتهاء مرة واحدة، والتطبيق يوريك فاضل كام يوم."]
         ]}
       },
       {
@@ -130,21 +122,80 @@
         ]}
       }
       ,{
-        en: { h: "Full Tank, Income & Recurring", items: [
-          ["Filled the tank full", "Untick it when you did not fill up completely. Those gallons are added to your next full fill, so MPG stays right."],
-          ["Income and business use", "Open the box under Reports. Income does not change your balance; it shows net profit and net per mile. Business use % shows the work share of your costs."],
-          ["Recurring expenses", "Save the amount, how often and the next date. When it is due, tap Record. Nothing is added by itself."]
+        en: { h: "Full Tank & Car Income", items: [
+          ["Filled the tank full", "Untick it only when you did not fill up completely. Those gallons count with your next full fill."],
+          ["Car income", "Add what the car earned, for example once a week. It does not change your balance."]
         ]},
-        ar: { h: "التانك الكامل والدخل والمصاريف المتكررة", items: [
-          ["فوّلت التانك كامل؟", "شيل العلامة لو مملتش التانك للآخر، والجالونات هتتحسب مع التفويلة الكاملة اللي بعدها."],
-          ["الدخل ونسبة الشغل", "افتح المربع اللي تحت Reports. الدخل مبيغيرش رصيدك، وبيوريك صافي الربح وصافي الميل. ونسبة الشغل بتوريك نصيب الشغل من المصاريف."],
-          ["المصاريف المتكررة", "سجل المبلغ وكل قد إيه والميعاد الجاي. ولما ييجي ميعاده دوس Record. مفيش حاجة بتتضاف لوحدها."]
+        ar: { h: "التانك الكامل ودخل العربية", items: [
+          ["فوّلت التانك كامل؟", "شيل العلامة بس لو مملتش التانك. الجالونات دي هتتحسب مع التفويلة الكاملة اللي بعدها."],
+          ["دخل العربية", "سجل اللي العربية كسبته، مثلا مرة كل أسبوع. ومبيغيرش رصيدك."]
         ]}
       }
     ]
   };
 
-  function getVer() { return (typeof APP_VERSION === "string" ? APP_VERSION : "v18"); }
+  [[0, "Your cars, step by step", "1. Tap Show on the Car box.\n2. Choose a car from the list, or tap + Add car and type its name.\n3. Rename changes the name only.\n4. Delete car removes that car and its records. Back up first.", "العربيات خطوة بخطوة", "1. دوس Show على مربع Car.\n2. اختار العربية من القايمة، أو دوس + Add car واكتب اسمها.\n3. Rename بيغير الاسم بس.\n4. Delete car بيمسح العربية وكل قيودها، فخد نسخة احتياطية الأول."], [1, "Balance example", "You deposit $500. You buy gas for $60 and pay insurance $150.\nBalance = 500 − 60 = $440.\nThe $150 is fixed, so it shows in reports only.", "مثال على الرصيد", "أودعت $500، وحطيت بنزين بـ $60، ودفعت تأمين $150.\nالرصيد = 500 − 60 = $440.\nالـ $150 مصروف ثابت، فبيظهر في التقارير بس."], [1, "Oil change status", "On track: you still have miles.\nDue soon: 10% of your miles left (at least 300).\nOverdue: you passed the miles.", "حالات تغيير الزيت", "On track: لسه فيه أميال.\nDue soon: فاضل 10% من المسافة (300 ميل على الأقل).\nOverdue: عديت المسافة."], [3, "Add an expense", "1. Open Add entry.\n2. Choose − Withdraw.\n3. Type the amount and pick the category.\n4. For Gas type the odometer and gallons.\n5. Check the date, then tap Add.\nTo fix a mistake, open Records and tap the pencil.", "تسجيل مصروف", "1. افتح Add entry.\n2. اختار − Withdraw.\n3. اكتب المبلغ واختار النوع.\n4. في البنزين اكتب العداد والجالونات.\n5. راجع التاريخ ودوس Add.\nلو غلطت، افتح Records ودوس على القلم."], [4, "Reading the report", "Operating: daily driving costs. Fixed: registration, insurance, smog. Total: both.\nMiles come from your odometer readings, so you need at least two.\nCost per mile = spending ÷ miles.\nMPG = miles ÷ gallons.", "إزاي تقرا التقرير", "Operating: مصاريف السواقة اليومية. Fixed: الترخيص والتأمين والسموج. Total: الاتنين.\nالأميال بتتحسب من قراءات العداد، فلازم قرايتين على الأقل.\nتكلفة الميل = المصاريف ÷ الأميال.\nMPG = الأميال ÷ الجالونات."], [5, "Restore your data", "1. Open Records, then Log.\n2. Tap Restore and Yes.\n3. Paste your backup text.\n4. Tap Restore now. It replaces the current data.\nRecover auto-backup brings back an older copy saved on this device.\nClear log deletes the history lines only, not your records.", "استرجاع البيانات", "1. افتح Records وبعدين Log.\n2. دوس Restore ثم Yes.\n3. الصق نص النسخة الاحتياطية.\n4. دوس Restore now، وخلي بالك إنه بيستبدل البيانات الحالية.\nRecover auto-backup بيرجع نسخة أقدم محفوظة على الجهاز.\nClear log بيمسح سطور السجل بس، مش قيودك."], [6, "Full tank example", "Always type the gallons. Untick Filled the tank full only when you did not fill up.\nFull fill, drive 300 miles, add 4 gallons (not full), drive 150 miles, fill full with 11 gallons.\nMPG = 450 ÷ 15 = 30.", "مثال التانك الكامل", "اكتب الجالونات في كل مرة. شيل علامة Filled the tank full بس لو مملتش التانك.\nفوّلت، ومشيت 300 ميل، وحطيت 4 جالون (مش فل)، ومشيت 150 ميل، وفوّلت بـ 11 جالون.\nMPG = 450 ÷ 15 = 30."], [6, "Income, step by step", "Income is only the money the car earns. Never type fuel or repairs here.\n1. Open Car income.\n2. Type the amount and date, tap Add income.\nProfit = income − all expenses of the month (or year) chosen in Reports.\nExample: income $800, expenses $250, profit $550.", "الدخل خطوة بخطوة", "الدخل هو الفلوس اللي العربية بتجيبها بس. متكتبش هنا بنزين ولا تصليح.\n1. افتح Car income.\n2. اكتب المبلغ والتاريخ ودوس Add income.\nProfit = الدخل − كل مصاريف الشهر (أو السنة) المختار في Reports.\nمثال: دخل $800 ومصاريف $250، يبقى الربح $550."]].forEach(function (m) { var s = GUIDE_DATA.sections[m[0]]; s.en.items.push([m[1], m[2]]); s.ar.items.push([m[3], m[4]]); });
+
+
+  /* v26 detailed plain-language guide additions (single source for in-app How to use & EN/AR PDF) */
+  GUIDE_DATA.sections.push(
+    {
+      en: {
+        h: "IRS Standard Mileage Rate & Taxes (Simple Guide)",
+        items: [
+          ["What is the IRS Standard Mileage Rate?", "Every year, the IRS publishes one simple dollar amount per business mile you drive (for example, $0.70 per mile in 2025). It covers gas, oil, tires, repairs, insurance, and car wear all in one number so you do not have to add every receipt."],
+          ["Standard Mileage vs Actual Expenses", "When you file taxes for work driving, you usually pick ONE of two methods — whichever gives you the bigger deduction:\n• Standard Mileage: miles driven × the IRS rate.\n• Actual Expenses: what you actually spent on gas, oil, repairs, tires, insurance, and registration.\nTickets and traffic fines are never deductible, so the app leaves Ticket entries out of Actual Expenses in the Tax comparison (while still keeping them in your normal spending totals)."],
+          ["Mid-year rate changes (like 2026)", "Sometimes the IRS changes the rate in the middle of the year. In 2026, it is $0.725/mi from Jan 1 to Jun 30, and $0.760/mi from Jul 1 to Dec 31. The app automatically uses both rates for 2026 unless you type your own custom number."],
+          ["California business-use %", "If you use your car for both work and personal trips, only the work part counts for taxes. For example, if 70% of your miles are for work, multiply the final tax comparison number by 70% (0.70). Ask your tax preparer for the exact share."],
+          ["How to check or update the IRS rate", "Inside the Tax comparison box, tap Open IRS.gov to view the latest official rate on IRS.gov in one tap. If you prefer your own number, type it directly into the IRS $/mi box. Tap Check rate if you keep a local irs-rates.json file beside the app."]
+        ]
+      },
+      ar: {
+        h: "سعر الميل الرسمي من IRS والضرايب (بأبسط طريقة)",
+        items: [
+          ["يعني إيه سعر الميل الرسمي (IRS Standard Mileage Rate)؟", "كل سنة، مصلحة الضرايب الأمريكية (IRS) بتعلن رقم واحد بسيط لكل ميل شغل تسوقه (مثلاً 0.70 دولار للميل في 2025). الرقم ده بيغطي البنزين والزيت والكاوتش والتصليح والتأمين واستهلاك العربية كلهم مع بعض بدل ما تحسب كل فاتورة لوحدها."],
+          ["الفرق بين Standard Mileage وActual Expenses", "لما تعمل ضرايب الشغل، بتختار طريقة واحدة من اتنين — الأكبر ليك:\n• Standard Mileage: عدد أميال الشغل × سعر الـ IRS.\n• Actual Expenses: اللي صرفته فعليًا على البنزين والزيت والصيانة والكاوتش والتأمين والترخيص.\nمخالفات المرور (Ticket) مبتتخصمش من الضرايب أبدًا، عشان كده التطبيق بيشيلها تلقائي من مقارنة الضرايب بس (لكنها بتفضل ظاهرة في إجمالي مصاريفك العادي)."],
+          ["لما السعر يتغير في نص السنة (زي 2026)", "أحيانًا الـ IRS بتغير السعر في نص السنة. في 2026 السعر 0.725$ للميل من يناير لآخر يونيو، و0.760$ للميل من يوليو لآخر ديسمبر. التطبيق بيحسب الاتنين تلقائي لوحده إلا لو كتبت رقمك الخاص بإيدك."],
+          ["نسبة شغل العربية (California business-use %)", "لو بتستخدم عربيتك للشغل وللشخصي مع بعض، جزء الشغل بس هو اللي بيتحسب في الضرايب. مثلاً لو 70% من أميالك للشغل، اضرب رقم الضرايب في 70% (0.70). راجع النسبة مع المحاسب بتاعك."],
+          ["إزاي تتأكد من السعر أو تعدله بإيدك", "جوه مربع مقارنة الضرايب، دوس Open IRS.gov عشان تفتح الصفحة الرسمية وتشوف آخر سعر منشور في ضغطة واحدة. ولو عايز تحط رقم تاني، اكتبه مباشرة جوه خانة IRS $/mi. وزرار Check rate بيفحص لو عندك ملف irs-rates.json محلي جنب التطبيق."]
+        ]
+      }
+    },
+    {
+      en: {
+        h: "Other Mileage, Maintenance Flag & 3 Yearly Reports",
+        items: [
+          ["Other category: mileage toggle", "When you pick Other under Withdraw, you can turn on Track mileage (has odometer)? if you want to save your odometer reading for that expense. Leave it off for items that do not need mileage."],
+          ["Count as Maintenance? flag", "On Other or Repair entries, tick Count as Maintenance? for upkeep items like a broken headlight bulb or wiper blades. Car washes can stay separate unless you choose to mark them. Flagged entries show a neat orange Maintenance tag in Records."],
+          ["The 3 Yearly Report tabs", "Open Reports & Settings, switch to Yearly, and pick one of 3 clear tabs:\n1. Expenses: Operating vs Fixed vs Total, monthly wave chart, and category breakdown.\n2. Tax: Standard Mileage vs Actual Expenses (Tickets excluded), active rate, IRS.gov link, and winning method.\n3. Income vs Expenses: Total Income, Total Expenses, Net Profit (Income − Expenses), and Expense % of Income."],
+          ["Collapsible sections", "Only your main Vehicle Balance card stays open all the time so the screen stays clean and easy to scan. Tap Show / Hide on any other card (Car, Oil change, Last service, Add entry, Car income, Reports, Records, What's new) to open or close it anytime."]
+        ]
+      },
+      ar: {
+        h: "عداد Other وعلامة الصيانة والـ 3 تقارير السنوية",
+        items: [
+          ["خيار العداد في خانة Other", "لما تختار Other جوه Withdraw، تقدر تعلم على Track mileage (has odometer)? لو عايز تسجل قراءة العداد مع المصروف ده. سيبها فاضية لو المصروف مش محتاج عداد."],
+          ["علامة Count as Maintenance?", "في Other أو Repair، تقدر تعلم على Count as Maintenance? للحاجات زي لمبة فانوس مكسورة أو مسّاحات. غسيل العربية بيفضل لوحده إلا لو أنت عايز تعلم عليه. القيد ده بيظهر جنبه علامة برتقالي خفيفة Maintenance في Records."],
+          ["الـ 3 تقارير السنوية الواضحة", "افتح Reports & Settings وبدّل إلى Yearly، هتلاقي 3 تبويبات:\n1. Expenses: المصاريف اليومية والثابتة والإجمالي مع رسم بياني شهري وتفصيل الفئات.\n2. Tax: مقارنة Standard Mileage قصاد Actual Expenses (من غير Ticket) مع السعر ورابط IRS.gov.\n3. Income vs Expenses: إجمالي الدخل، إجمالي المصاريف، صافي الربح (الدخل − المصاريف)، ونسبة المصاريف من الدخل."],
+          ["الأقسام اللي بتتقفل وتفتح", "مربع الرصيد الرئيسي (Balance) بس هو اللي بيفضل مفتوح دايمًا عشان الشاشة تفضل نضيفة. أي مربع تاني (Car، Oil change، Last service، Add entry، Car income، Reports، Records، What's new) تقدر تفتحه وتقفله بزرار Show / Hide."]
+        ]
+      }
+    }
+  );
+  GUIDE_DATA.sections[0].en.items.push(["Quick check: why only one card stays open", "Every section except your main Balance folds away cleanly so you see your balance right away and open only what you need."]);
+  GUIDE_DATA.sections[0].ar.items.push(["ليه مربع الرصيد بس هو اللي مفتوح؟", "كل المربعات التانية بتتقفل بهدوء عشان تشوف رصيدك فورًا وتفتح بس القسم اللي محتاجه."]);
+
+  /* one icon set for the app, How to use and the PDF guide */
+  var ICON = {"refresh": "M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5", "help": "M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18h.01", "show": "M6 9l6 6 6-6", "car": "M5 11l2-5h10l2 5M4 11h16v6H4zM7 17v2M17 17v2M7 14h.01M17 14h.01", "plus": "M12 5v14M5 12h14", "minus": "M5 12h14", "edit": "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3", "x": "M6 6l12 12M18 6L6 18", "money": "M3 6h18v12H3zM12 9a3 3 0 1 0 .01 0M6 9h.01M18 15h.01", "chart": "M4 20V10M10 20V4M16 20v-7M3 20h18", "file": "M6 2h8l5 5v15H6zM14 2v5h5M9 13h7M9 17h7", "grid": "M4 4h16v16H4zM4 10h16M10 4v16", "image": "M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4M15 8h.01", "log": "M3 12a9 9 0 1 0 3-7L3 8M3 3v5h5M12 7v5l3 2", "save": "M12 3v12M7 10l5 5 5-5M4 21h16", "restore": "M12 21V9M7 14l5-5 5 5M4 3h16", "oil": "M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z", "tire": "M12 3a9 9 0 1 0 .01 0M12 8a4 4 0 1 0 .01 0M12 3v5M12 16v5M3 12h5M16 12h5", "card": "M3 5h18v14H3zM7 10h5M7 14h9", "gas": "M5 21V4h9v17M3 21h13M7 7h5v4H7zM14 9h3v8a2 2 0 0 0 4 0V8l-3-3"};
+  function gi(n) { return '<svg class="gi" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + ICON[n] + '"/></svg>'; }
+  function pick(t) {
+    var map = [[/tire/i, "tire"], [/oil/i, "oil"], [/DMV/i, "card"], [/tank|MPG/i, "gas"], [/income/i, "money"], [/balance/i, "money"], [/restore/i, "restore"], [/back up|backup/i, "save"], [/report|tax|mileage/i, "chart"], [/download/i, "file"], [/car/i, "car"], [/note|entry|expense/i, "edit"]];
+    for (var i = 0; i < map.length; i++) if (map[i][0].test(t)) return map[i][1];
+    return "help";
+  }
+  window.gi = gi;
+
+  function getVer() { return (typeof APP_VERSION === "string" ? APP_VERSION : "v26"); }
   function getDate() { return (typeof APP_DATE === "string" ? APP_DATE : ""); }
   function getLog() { return (typeof CHANGELOG !== "undefined" && Array.isArray(CHANGELOG)) ? CHANGELOG : []; }
 
@@ -156,13 +207,13 @@
     var ver = getVer(), dt = getDate(), cl = getLog();
 
     var iconsHtml = GUIDE_DATA.icons.map(function (ic) {
-      return '<div class="ic-card"><div class="ic-sym">' + esc(ic.sym) + '</div><div><b>' + esc(ic[L][0]) + '</b><p>' + esc(ic[L][1]) + '</p></div></div>';
+      return '<div class="ic-card"><div class="ic-sym">' + gi(ic.sym) + '</div><div><b>' + esc(ic[L][0]) + '</b><p>' + esc(ic[L][1]) + '</p></div></div>';
     }).join("");
 
     var secHtml = GUIDE_DATA.sections.map(function (s, idx) {
       var d = s[L];
-      var items = d.items.map(function (it) {
-        return '<div class="item"><h3>' + esc(it[0]) + '</h3><p>' + esc(it[1]) + '</p></div>';
+      var items = d.items.map(function (it, k) {
+        return '<div class="item"><h3>' + gi(pick(s.en.items[k][0])) + '<span>' + esc(it[0]) + '</span></h3><p>' + esc(it[1]) + '</p></div>';
       }).join("");
       return '<section class="sec"><div class="sec-h"><span class="sec-n">' + (idx + 1) + '</span><h2>' + esc(d.h) + '</h2></div><div class="grid">' + items + '</div></section>';
     }).join("");
@@ -195,11 +246,11 @@
       '.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}' +
       '@media(max-width:600px){.grid,.ic-grid{grid-template-columns:1fr!important}}' +
       '.item{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:11px 13px;break-inside:avoid}' +
-      '.item h3{margin:0 0 4px;font-size:13.5px;color:#0f172a}' +
-      '.item p{margin:0;font-size:12.5px;color:#334155}' +
-      '.ic-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}' +
+      '.item h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:13.5px;color:#0f172a}' +
+      '.item p{white-space:pre-line;margin:0;font-size:12.5px;color:#334155}' +
+      '.ic-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}' +
       '.ic-card{display:flex;gap:8px;align-items:flex-start;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:9px;break-inside:avoid}' +
-      '.ic-sym{min-width:30px;padding:0 4px;white-space:nowrap;height:30px;border-radius:8px;background:#4c0519;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0}' +
+      '.ic-sym svg{display:block}.item h3 svg{flex-shrink:0;color:#9f1239}.ic-sym{width:36px;height:36px;line-height:1;padding:0;white-space:nowrap;height:30px;border-radius:8px;background:#4c0519;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0}' +
       '.ic-card b{display:block;font-size:12px;color:#0f172a}' +
       '.ic-card p{margin:2px 0 0;font-size:11px;color:#475569;line-height:1.35}' +
       'table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}' +
@@ -257,8 +308,8 @@
     GUIDE_DATA.sections.forEach(function (s, i) {
       var d = s[L];
       nav += '<button type="button" data-s="' + i + '">' + esc(d.h) + '</button>';
-      body += '<h3 id="hs' + i + '">' + esc(d.h) + '</h3>' + d.items.map(function (it) {
-        return box("hw", '<h4>' + esc(it[0]) + '</h4><p>' + esc(it[1]) + '</p>');
+      body += '<h3 id="hs' + i + '">' + esc(d.h) + '</h3>' + d.items.map(function (it, k) {
+        return box("hw", '<h4>' + gi(pick(s.en.items[k][0])) + '<span>' + esc(it[0]) + '</span></h4><p>' + esc(it[1]) + '</p>');
       }).join("");
     });
     var topBar = box("hnav",
@@ -278,7 +329,7 @@
         var list = L === "ar" ? c.ar : c.items; if (!list) return "";
         return box("hw", '<h4>' + esc(c.v) + ' · ' + esc(c.d) + '</h4><p>' + list.map(esc).join('<br>• ') + '</p>');
       }).join("");
-    el.innerHTML = '<div dir="' + dir + '">' + topBar + body + clHtml + '</div>';
+    el.innerHTML = '<div dir="' + dir + '">' + topBar + '<h3>' + esc(GUIDE_DATA.meta[L].iconsTitle) + '</h3>' + GUIDE_DATA.icons.map(function (ic) { return box("hw", '<h4>' + gi(ic.sym) + '<span>' + esc(ic[L][0]) + '</span></h4><p>' + esc(ic[L][1]) + '</p>'); }).join("") + body + clHtml + '</div>';
   }
 
   $("howbtn").onclick = function () {

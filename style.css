@@ -1266,3 +1266,65 @@ body{min-height:100dvh;max-width:480px;background:radial-gradient(520px 380px at
 .hero .row b,.row b{white-space:nowrap}
 .row{flex-wrap:wrap}.fold>.sec{flex-wrap:wrap}
 @media (max-width:360px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* v21: centred symbols; every label sits beside its own box */
+.lnk,.exp-btn,.go,.step-btn,.nav button{justify-content:center;text-align:center;line-height:1.2}
+.spin svg{display:block}.q b{display:block;font-size:22px;line-height:1;margin:0}
+.go2{line-height:1;align-self:center}
+.sp-pill{text-align:center}
+.maint-ctrl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;align-items:center}
+.maint-ctrl label{margin:0}
+.maint-ctrl input,.maint-ctrl select{width:100%;max-width:none!important;min-width:0!important}
+.maint-ctrl .lnk{grid-column:1/-1}
+.maint-ctrl input[type=date]{grid-column:1/-1}
+.hw p{white-space:pre-line}
+@media (min-width:900px){body{max-width:560px}#how>div{max-width:680px}}
+/* v22: full tank box and word on one centred line */
+#fullwrap{align-items:center;justify-content:center;gap:8px;margin:0 0 12px;font-size:15px}
+#fullwrap input{display:block;width:22px;height:22px;margin:0;padding:0;flex-shrink:0;-webkit-appearance:auto;appearance:auto;accent-color:#b4234f}
+
+.sec>span:not([class]){display:flex;align-items:center;gap:8px}
+.sec>span:not([class]) .lnk{min-height:38px}
+
+/* v23: icon and title on one line */
+.has-ic{display:flex!important;align-items:center;gap:10px;min-width:0}
+.chip-ic{display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;border-radius:11px;background:linear-gradient(135deg,#b4234f,#4c0519);color:#fff;font-style:normal}
+.chip-ic svg{display:block;width:19px;height:19px}
+.hw h4{display:flex;align-items:center;gap:10px}
+.hw h4 svg{flex-shrink:0;width:22px;height:22px;color:var(--ac)}
+
+#changelogcard>.sec{flex-wrap:nowrap}
+@media (max-width:460px){#changelogcard .ver-badge{display:none}}
+/* v24: title, status and Show button stay on one line */
+.fold>.sec{flex-wrap:nowrap}
+.fold>.sec h2{flex:1;min-width:0}
+.fold>.sec .fold-btn{flex-shrink:0}
+@media (max-width:400px){.fold>.sec{gap:6px}.fold>.sec h2{font-size:11px;letter-spacing:.03em}.fold>.sec .fold-btn{min-width:78px;padding:8px 10px}.has-ic{gap:8px}.chip-ic{width:30px;height:30px}.fold>.sec .oil-st{padding:0 8px;font-size:11px}}
+.hero .row{flex-wrap:nowrap}.hero .row span{min-width:0}
+@media (max-width:360px){.fold>.sec .oil-st{font-size:0;width:28px;padding:0;gap:0}.fold>.sec h2{letter-spacing:0}}
+
+/* v25: tire and oil-time alerts removed */
+#maintcard,#tirewrap{display:none!important}
+
+/* v26: lightweight toggles, Yearly 3-view tabs, IRS check row & Income vs Expenses */
+.check-row{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:13.5px;color:var(--txt);cursor:pointer}
+.check-row input{display:block;width:19px;height:19px;margin:0;padding:0;flex-shrink:0;-webkit-appearance:auto;appearance:auto;accent-color:#b4234f}
+.maint-tag{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(251,146,60,.16);color:#fdba74;border:1px solid rgba(251,146,60,.35);vertical-align:middle}
+.yviews{display:flex;gap:6px;margin:0 0 10px;background:rgba(0,0,0,.22);padding:4px;border-radius:12px;border:1px solid rgba(255,255,255,.08)}
+.yviews button{flex:1;min-width:0;border:0;background:transparent;color:var(--mut);font-size:12px;font-weight:700;padding:8px 6px;border-radius:9px;cursor:pointer;line-height:1.15;transition:all .15s}
+.yviews button.on{background:linear-gradient(135deg,#9f1239,#4c0519);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.irs-links{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 6px}
+.irs-links a,.irs-links button{display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:9px;border:1px solid rgba(240,150,170,.32);background:rgba(255,255,255,.05);color:#f9a8d4;text-decoration:none;cursor:pointer}
+.irs-links button:hover,.irs-links a:hover{background:rgba(159,18,57,.28)}
+.irs-split{font-size:11.5px;color:#cbd5e1;margin:4px 0 0;opacity:.9}
+.inc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.inc-box{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px;text-align:center}
+.inc-box i{display:block;font-style:normal;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.inc-box b{display:block;font-size:18px;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.inc-box.ok b{color:var(--ok)}
+.inc-box.bad b{color:var(--bad)}
+.inc-row{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.06);font-size:12.5px}
+.inc-row:last-child{border-bottom:0}
+.inc-row .ok{color:var(--ok)}
+.inc-row .bad{color:var(--bad)}
+.fold>.sec{cursor:pointer}

@@ -69,7 +69,7 @@
         <use href="#i-car" />
       </svg></div>
     <div>
-      <h1>Vehicle expenses <span class="ver-badge" id="appver">v20</span></h1>
+      <h1>Vehicle expenses <span class="ver-badge" id="appver">v26</span></h1>
       <p id="carname">Fuel, upkeep and balance</p>
     </div>
   </header>
@@ -78,9 +78,9 @@
     <button type="button" id="refresh">
       <span class="cal"><i id="um">—</i><b id="ud">–</b></span>
       <span class="inf"><em><u></u><span id="ust">Checking…</span></em><b id="upd">Last update</b><small id="uck">Tap to refresh</small></span>
-      <span class="spin">⟳</span>
+      <span class="spin"><svg class="ico" style="width:22px;height:22px"><use href="#i-hist" /></svg></span>
     </button>
-    <button type="button" id="howbtn"><span class="q">?</span><span><b>How to use</b><small>Every button, number and chart explained</small></span><span class="go2">›</span></button>
+    <button type="button" id="howbtn"><span class="q"><b>?</b></span><span><b>How to use</b><small>Every button, number and chart explained</small></span><span class="go2">›</span></button>
   </div>
   <div id="how" role="dialog" aria-label="How to use" style="display:none"></div>
 
@@ -118,8 +118,7 @@
       <input id="oilbasein" type="number" inputmode="decimal" placeholder="Odometer at last oil change">
       <button type="button" class="lnk" id="oilbasego">Save</button>
     </div>
-    <div class="oil-hint">Typical intervals: conventional oil 3,000–5,000 mi, synthetic blend 5,000–7,500 mi, full
-      synthetic 7,500–10,000 mi. Your owner's manual has the exact number for your car.</div>
+    <div class="oil-hint">Counts from your last Oil change entry and your newest odometer reading.</div>
   </div>
 
   <div class="card" id="maintcard">
@@ -133,8 +132,10 @@
     <div class="seg"><button type="button" id="bm" class="on m">− Withdraw</button><button type="button" id="bp" class="p">+ Deposit</button></div>
     <input id="amt" type="number" inputmode="decimal" step="0.01" placeholder="Amount">
     <select id="cat"></select>
-    <input id="cato" type="text" maxlength="60" placeholder="What is it? (e.g. tire change, bulb repair)"
+    <input id="cato" type="text" maxlength="60" placeholder="What is it? (e.g. headlight bulb, wipers)"
       style="display:none">
+    <label id="otheropts" class="check-row" style="display:none"><input type="checkbox" id="othmil"><span>Track mileage (has odometer)?</span></label>
+    <label id="maintwrap" class="check-row" style="display:none"><input type="checkbox" id="ismaint"><span>Count as Maintenance? (e.g. bulb, wipers)</span></label>
     <div id="fxhint" style="display:none;font-size:13px;color:var(--mut);margin:-2px 0 10px;text-align:center">Fixed
       expenses are not deducted from your balance.</div>
     <div id="tirewrap" style="display:none"><div id="tirehint" style="font-size:12.5px;color:#fb923c;margin:-2px 0 6px;text-align:center">Enter your current odometer reading to track tire life &amp; rotation.</div><select id="tirepos" aria-label="Tire position"><option value="all">All 4 tires</option><option value="front">Front tires only</option><option value="rear">Rear tires only</option></select></div>
@@ -184,6 +185,11 @@
       </div>
 
       <div class="year-stage" id="yearstage">
+        <div class="yviews" id="yviews" style="display:none" role="tablist" aria-label="Yearly report view">
+          <button type="button" data-yv="expenses" class="on" role="tab">Expenses</button>
+          <button type="button" data-yv="tax" role="tab">Tax</button>
+          <button type="button" data-yv="income" role="tab">Income vs Expenses</button>
+        </div>
         <div class="split-strip" id="rk">
           <button type="button" class="sp-pill" data-k="op"><i>Operating</i><b id="kp_op">$0.00</b></button>
           <button type="button" class="sp-pill" data-k="fixed"><i>Fixed</i><b id="kp_fx">$0.00</b></button>
@@ -252,7 +258,7 @@
 
   <div class="card" id="changelogcard">
     <div class="sec">
-      <h2>What's new</h2><span class="ver-badge" id="clver">v20 · 30 Dec 2026</span>
+      <h2>What's new</h2><span class="ver-badge" id="clver">v26 · 30 Dec 2026</span>
     </div>
     <div id="changelogbody"></div>
   </div>
@@ -274,6 +280,9 @@
       <input id="eo" type="text" maxlength="60" placeholder="What is it?" style="display:none">
       <input id="em" type="number" inputmode="decimal" placeholder="Odometer reading (miles)" style="display:none">
       <input id="eg" type="number" inputmode="decimal" step="0.001" placeholder="Gallons (optional)" style="display:none">
+      <label id="efullwrap" class="check-row" style="display:none"><input type="checkbox" id="efull" checked><span>Filled the tank full</span></label>
+      <label id="eothmilwrap" class="check-row" style="display:none"><input type="checkbox" id="eothmil"><span>Track mileage (has odometer)?</span></label>
+      <label id="emaintwrap" class="check-row" style="display:none"><input type="checkbox" id="emaint"><span>Count as Maintenance?</span></label>
       <select id="etpos" aria-label="Tire position" style="display:none"><option value="all">All 4 tires</option><option value="front">Front tires only</option><option value="rear">Rear tires only</option></select>
       <div id="edmvwrap" style="display:none"><div style="font-size:12px;color:var(--mut);margin:-2px 0 4px">DMV renewal due date</div><input id="edmv" type="date"></div>
       <div style="display:flex;gap:8px">

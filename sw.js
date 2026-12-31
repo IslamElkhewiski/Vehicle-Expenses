@@ -1,5 +1,5 @@
 /* Offline cache. The network is tried first; bump VERSION when the file list changes. */
-const VERSION = "v20";
+const VERSION = "v26";
 const CACHE = "vehicle-expenses-" + VERSION;
 const FILES = ["./", "index.html", "style.css", "guard.js", "app.js", "extra.js", "health.js", "fold.js", "plus.js", "icons/blackstone.webp", "manifest.webmanifest", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "vendor/jspdf.plugin.autotable.min.js", "vendor/jspdf.umd.min.js", "vendor/xlsx.full.min.js"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())));
