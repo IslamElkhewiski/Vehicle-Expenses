@@ -1,3 +1,15 @@
+/* MAINTAINER_GUIDE (Human & AI Handoff Contract)
+ * 1) Single source of truth: Whenever you add, change, or remove ANY feature, button,
+ *    category, report tab, or PDF/Excel export column, you MUST update GUIDE_DATA in
+ *    extra.js in BOTH English (en) and simple Egyptian Arabic (ar) using the same warm,
+ *    everyday driver style (no developer jargon; short steps; [icon] -> 1 short sentence).
+ *    In-app "How to use" and both EN/AR Guide PDFs auto-render from GUIDE_DATA.
+ * 2) Version bump rule: Always bump APP_VERSION, APP_DATE, CHANGELOG (app.js),
+ *    #appver/#clver (index.html), and VERSION (sw.js) together.
+ * 3) Core guardrails: Preserve vehicle_expenses_v2 compatibility, integer-cent math,
+ *    Ticket excluded from Tax Comparison ONLY (kept in spending totals), and
+ *    donutCenterText / fitPdfFont overflow guards. See RELEASE_CHECKLIST.md.
+ */
 /* Refresh button, How to use guide (Single Source of Truth), EN/AR Printable PDF Guide, health check */
 /* RELEASE CHECKLIST:
    1. Bump APP_VERSION, APP_DATE, and prepend entry to CHANGELOG in app.js.
@@ -185,6 +197,23 @@
   GUIDE_DATA.sections[0].en.items.push(["Quick check: why only one card stays open", "Every section except your main Balance folds away cleanly so you see your balance right away and open only what you need."]);
   GUIDE_DATA.sections[0].ar.items.push(["ليه مربع الرصيد بس هو اللي مفتوح؟", "كل المربعات التانية بتتقفل بهدوء عشان تشوف رصيدك فورًا وتفتح بس القسم اللي محتاجه."]);
 
+
+  /* v28: Plain-language explanation of all 3 sections inside exported PDF & Excel reports */
+  GUIDE_DATA.sections.push({
+    en: {
+      h: "What Is Inside Your Exported PDF & Excel Reports",
+      items: [
+        ["All 3 sections included automatically", "When you download a Total report as PDF or Excel, you get all 3 full sections in one file — matching the numbers on your screen:\n1. Expenses Summary: Operating, Fixed, Total, balance/deposits, categories, and [Maint] next to items you flagged as Maintenance.\n2. Tax Deduction Comparison: your active IRS rate (including 2026 split rate: $0.725/mi Jan–Jun & $0.760/mi Jul–Dec), Standard Mileage vs Actual Expenses, the excluded non-deductible Ticket amount, winning method, and exact dollar difference.\n3. Income vs Expenses: Total Income, Total Expenses, Net Profit (Income − Expenses), and Expense % of Income — plus a month-by-month breakdown on Yearly PDF and Excel reports."]
+      ]
+    },
+    ar: {
+      h: "إيه اللي جوه ملفات الـ PDF وExcel اللي بتصدّرها؟",
+      items: [
+        ["الـ 3 أقسام كاملة بتنزل لوحدها", "لما تنزّل تقرير Total كـ PDF أو Excel، الملف بيطلع فيه الـ 3 أقسام كاملة بنفس أرقام الشاشة بالظبط:\n1. ملخص المصاريف: Operating وFixed والإجمالي والرصيد/الإيداعات وتفصيل الفئات، وعلامة [Maint] جنب أي بند علمته كصيانة.\n2. مقارنة الضرايب: سعر الـ IRS النشط (وبيوضح سعر 2026 المقسّم: $0.725/mi يناير–يونيو و$0.760/mi يوليو–ديسمبر)، وStandard Mileage قصاد Actual Expenses، وقيمة المخالفات (Ticket) المستبعدة، والطريقة الأعلى والفرق بالدولار.\n3. الدخل قصاد المصاريف: إجمالي الدخل، إجمالي المصاريف، صافي الربح (الدخل − المصاريف)، ونسبة المصاريف من الدخل — ومعاها جدول شهري كامل في تقارير السنة (Yearly) على الـ PDF وExcel."]
+      ]
+    }
+  });
+
   /* one icon set for the app, How to use and the PDF guide */
   var ICON = {"refresh": "M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5", "help": "M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18h.01", "show": "M6 9l6 6 6-6", "car": "M5 11l2-5h10l2 5M4 11h16v6H4zM7 17v2M17 17v2M7 14h.01M17 14h.01", "plus": "M12 5v14M5 12h14", "minus": "M5 12h14", "edit": "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3", "x": "M6 6l12 12M18 6L6 18", "money": "M3 6h18v12H3zM12 9a3 3 0 1 0 .01 0M6 9h.01M18 15h.01", "chart": "M4 20V10M10 20V4M16 20v-7M3 20h18", "file": "M6 2h8l5 5v15H6zM14 2v5h5M9 13h7M9 17h7", "grid": "M4 4h16v16H4zM4 10h16M10 4v16", "image": "M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4M15 8h.01", "log": "M3 12a9 9 0 1 0 3-7L3 8M3 3v5h5M12 7v5l3 2", "save": "M12 3v12M7 10l5 5 5-5M4 21h16", "restore": "M12 21V9M7 14l5-5 5 5M4 3h16", "oil": "M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z", "tire": "M12 3a9 9 0 1 0 .01 0M12 8a4 4 0 1 0 .01 0M12 3v5M12 16v5M3 12h5M16 12h5", "card": "M3 5h18v14H3zM7 10h5M7 14h9", "gas": "M5 21V4h9v17M3 21h13M7 7h5v4H7zM14 9h3v8a2 2 0 0 0 4 0V8l-3-3"};
   function gi(n) { return '<svg class="gi" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + ICON[n] + '"/></svg>'; }
@@ -195,7 +224,7 @@
   }
   window.gi = gi;
 
-  function getVer() { return (typeof APP_VERSION === "string" ? APP_VERSION : "v26"); }
+  function getVer() { return (typeof APP_VERSION === "string" ? APP_VERSION : "v28"); }
   function getDate() { return (typeof APP_DATE === "string" ? APP_DATE : ""); }
   function getLog() { return (typeof CHANGELOG !== "undefined" && Array.isArray(CHANGELOG)) ? CHANGELOG : []; }
 

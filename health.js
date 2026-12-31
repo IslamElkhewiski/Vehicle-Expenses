@@ -55,3 +55,12 @@
   setInterval(function () { if (!document.hidden) check(); }, 60000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(check, 500); });
 })();
+
+
+  /* v28: lightweight check that GUIDE_DATA stays bilingual and non-empty */
+  if (typeof window !== "undefined" && window.GUIDE_DATA) {
+    var gdOk = Array.isArray(window.GUIDE_DATA.sections) && window.GUIDE_DATA.sections.length > 0 &&
+      Array.isArray(window.GUIDE_DATA.icons) && window.GUIDE_DATA.icons.length > 0 &&
+      window.GUIDE_DATA.sections.every(function (x) { return x && x.en && x.en.h && x.ar && x.ar.h; });
+    if (!gdOk && typeof console !== "undefined") console.warn("health: GUIDE_DATA bilingual check failed");
+  }

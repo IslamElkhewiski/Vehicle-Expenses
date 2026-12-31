@@ -1,6 +1,19 @@
-
-var APP_VERSION = "v26", APP_DATE = "30 Dec 2026";
+/* MAINTAINER_GUIDE (Human & AI Handoff Contract)
+ * 1) Single source of truth: Whenever you add, change, or remove ANY feature, button,
+ *    category, report tab, or PDF/Excel export column, you MUST update GUIDE_DATA in
+ *    extra.js in BOTH English (en) and simple Egyptian Arabic (ar) using the same warm,
+ *    everyday driver style (no developer jargon; short steps; [icon] -> 1 short sentence).
+ *    In-app "How to use" and both EN/AR Guide PDFs auto-render from GUIDE_DATA.
+ * 2) Version bump rule: Always bump APP_VERSION, APP_DATE, CHANGELOG (app.js),
+ *    #appver/#clver (index.html), and VERSION (sw.js) together.
+ * 3) Core guardrails: Preserve vehicle_expenses_v2 compatibility, integer-cent math,
+ *    Ticket excluded from Tax Comparison ONLY (kept in spending totals), and
+ *    donutCenterText / fitPdfFont overflow guards. See RELEASE_CHECKLIST.md.
+ */
+var APP_VERSION = "v28", APP_DATE = "30 Dec 2026";
 var CHANGELOG = [
+  { v: "v28", d: "30 Dec 2026", ar: ["تحديث دليل الاستخدام وملفات الـ PDF عشان يشرحوا الـ 3 أقسام الكاملة في تقارير PDF وExcel.", "إضافة قواعد الصيانة والتسليم (RELEASE_CHECKLIST.md) عشان أي تحديث جاي يحافظ على الدليل وتوافق الإصدارات.", "إضافة فحص سريع في health.js لتطابق الإصدارات واكتمال الدليل بالعربي والإنجليزي."], items: ["Updated How to use & EN/AR Guide PDF to explain all 3 full sections inside exported PDF & Excel reports.", "Added MAINTAINER_GUIDE handoff contract (app.js, extra.js, RELEASE_CHECKLIST.md).", "Added lightweight version & bilingual GUIDE_DATA check in health.js."] },
+  { v: "v27", d: "30 Dec 2026", ar: ["ملفات الـ PDF وExcel بقت تشمل الـ 3 أقسام كاملة: المصاريف، مقارنة الضرايب، والدخل قصاد المصاريف.", "تظبيط حجم الخطوط تلقائيًا وحماية الصفحات في الـ PDF من أي تداخل أو قص.", "إضافة أعمدة Income وNet Profit في ملف Excel السنوي."], items: ["PDF & Excel exports now include all 3 sections: Expenses, Tax Deduction Comparison (with 2026 split rate & excluded Ticket), and Income vs Expenses.", "Added auto-fit font sizing and page-break guards in PDF boxes.", "Added Income and Net Profit columns to the Yearly Excel Curve sheet."] },
   { v: "v26", d: "30 Dec 2026", ar: ["تصليح تعديل قيود البنزين وحفظ علامة التانك الجزئي.", "كل المربعات بتتقفل وتفتح، والرصيد الرئيسي بس ثابت.", "خيار عداد لـ Other وعلامة صيانة لـ Other وRepair.", "3 تقارير سنوية واضحة: مصاريف، ضرايب، ودخل قصاد مصاريف.", "زرار مباشر للتحقق من سعر الـ IRS الرسمي.", "دليل استخدام موسّع وبسيط بالعربي والإنجليزي."], items: ["Fixed editing entries and saving partial full-tank flag.", "Every secondary panel is collapsible; only the main balance stays open.", "Added Track mileage toggle for Other and Count as Maintenance flag.", "Added 3 Yearly report tabs: Expenses, Tax, and Income vs Expenses.", "Added honest IRS.gov rate link and optional irs-rates.json check.", "Expanded simple step-by-step How to use & EN/AR Guide PDF."] },
   { v: "v25", d: "30 Dec 2026", ar: ["عداد الزيت بالأميال بس.", "شلنا تنبيهات الكاوتش وحطينا مربع آخر صيانة."], items: ["Oil counter uses miles only.", "Tire alerts replaced by a simple Last service card."] },
   { v: "v24", d: "30 Dec 2026", ar: ["زرار Show بقى في نفس سطر العنوان."], items: ["Show button stays on the same line as its title."] },
@@ -856,13 +869,18 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         (tc.ok ? '<div class="tax-win">' + esc(tWin) + '</div>' : '<div class="tax-note" style="color:#fb923c">Save odometer readings on at least two entries in this period to compare Standard Mileage vs Actual Expenses.</div>') +
         '<div class="tax-note">Estimate only — confirm current IRS rate and business-use % with your tax preparer.</div></div>';
     }
-    function yearlyIncomeHtml(yr) {
-      var st = stats(yr, "total");
+    function incomeStats(pre) {
+      var st = stats(pre, "total");
       var opC = toCents(st.spOp), fxC = toCents(st.spFx), totC = opC + fxC;
-      var incList = (S.inc || []).filter(function (x) { return x && x.date && x.date.indexOf(yr) === 0; });
-      var incC = incList.reduce(function (t, x) { return t + toCents(x.amt); }, 0);
+      var list = (S.inc || []).filter(function (x) { return x && x.date && (!pre || x.date.indexOf(pre) === 0); });
+      var incC = list.reduce(function (t, x) { return t + toCents(x.amt); }, 0);
       var netC = incC - totC;
-      var pct = incC > 0 ? (totC / incC * 100) : null;
+      var pct = incC > 0 ? Math.round((totC / incC) * 1000) / 10 : null;
+      return { opC: opC, fxC: fxC, totC: totC, incC: incC, netC: netC, pct: pct, list: list };
+    }
+    function yearlyIncomeHtml(yr) {
+      var iv = incomeStats(yr);
+      var opC = iv.opC, fxC = iv.fxC, totC = iv.totC, incList = iv.list, incC = iv.incC, netC = iv.netC, pct = iv.pct;
       var html = '<div class="inc-grid">' +
         '<div class="inc-box"><i>Total Income</i><b>' + usd(fromCents(incC)) + '</b></div>' +
         '<div class="inc-box"><i>Total Expenses</i><b>' + usd(fromCents(totC)) + '</b></div>' +
@@ -1172,12 +1190,94 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
 
       var chartEndY = drawPdfCharts(d, pre, kind, 164);
       if (kind === "total") {
+        var pageH = d.internal.pageSize.getHeight();
+        var cwFull = W - 2 * M;
         var tcPdf = taxCompare(pre);
-        if (tcPdf.ok) {
-          d.setFont("helvetica", "normal"); d.setFontSize(8); d.setTextColor(71, 85, 105);
-          var tNote = "Tax Est. (" + tcPdf.yrKey + ", $" + tcPdf.rate.toFixed(3) + "/mi): Mileage " + usd(fromCents(tcPdf.stdC)) + " vs Deductible Actual " + usd(fromCents(tcPdf.actualC)) + (tcPdf.ticketC > 0 ? " (excl. " + usd(fromCents(tcPdf.ticketC)) + " Ticket)" : "") + (tcPdf.winner === "mileage" ? " (Mileage +" + usd(fromCents(tcPdf.diffC)) + ")" : (tcPdf.winner === "actual" ? " (Actual +" + usd(fromCents(tcPdf.diffC)) + ")" : " (Tie)"));
-          d.text(tNote + " - estimate only, confirm with CPA.", M, chartEndY + 6);
-          chartEndY += 18;
+        var isSplit26Pdf = tcPdf.yrKey === "2026" && !(S.tax && S.tax.rates && S.tax.rates["2026"]);
+        var taxBoxH = isSplit26Pdf ? 90 : 78;
+        if (chartEndY + taxBoxH > pageH - 42) { d.addPage(); chartEndY = 44; }
+        d.setFillColor(248, 250, 252); d.setDrawColor(203, 213, 225);
+        d.roundedRect(M, chartEndY, cwFull, taxBoxH, 7, 7, "FD");
+        d.setFont("helvetica", "bold"); d.setFontSize(8.5); d.setTextColor(15, 23, 42);
+        d.text("TAX DEDUCTION COMPARISON (" + tcPdf.yrKey + ")", M + 10, chartEndY + 14);
+        d.setFont("helvetica", "normal"); d.setFontSize(7.5); d.setTextColor(71, 85, 105);
+        var rateTxt = "IRS Rate: $" + tcPdf.rate.toFixed(3) + "/mi";
+        if (isSplit26Pdf) {
+          d.text("2026 IRS split rate: $0.725/mi (Jan-Jun) & $0.760/mi (Jul-Dec) | Active blended: $" + tcPdf.rate.toFixed(3) + "/mi", M + 10, chartEndY + 25);
+          rateTxt = "";
+        }
+        var ty0 = isSplit26Pdf ? chartEndY + 34 : chartEndY + 23;
+        var tw2 = (cwFull - 30) / 2;
+        var stdVal = tcPdf.ok ? usd(fromCents(tcPdf.stdC)) : "Need 2+ odo";
+        var actVal = usd(fromCents(tcPdf.actualC));
+        d.setFillColor(tcPdf.winner === "mileage" ? 220 : 255, tcPdf.winner === "mileage" ? 252 : 255, tcPdf.winner === "mileage" ? 231 : 255);
+        d.setDrawColor(203, 213, 225); d.roundedRect(M + 10, ty0, tw2, 32, 5, 5, "FD");
+        d.setFont("helvetica", "bold"); d.setFontSize(7); d.setTextColor(100, 116, 139); d.text("STANDARD MILEAGE", M + 16, ty0 + 10);
+        d.setTextColor(15, 23, 42); fitPdfFont(d, stdVal, tw2 - 12, 11, 7.5); d.text(stdVal, M + 16, ty0 + 23);
+
+        d.setFillColor(tcPdf.winner === "actual" ? 220 : 255, tcPdf.winner === "actual" ? 252 : 255, tcPdf.winner === "actual" ? 231 : 255);
+        d.setDrawColor(203, 213, 225); d.roundedRect(M + 20 + tw2, ty0, tw2, 32, 5, 5, "FD");
+        d.setFont("helvetica", "bold"); d.setFontSize(7); d.setTextColor(100, 116, 139);
+        d.text(tcPdf.ticketC > 0 ? "ACTUAL (EXCL. " + usd(fromCents(tcPdf.ticketC)) + " TICKET)" : "ACTUAL EXPENSES", M + 26 + tw2, ty0 + 10);
+        d.setTextColor(15, 23, 42); fitPdfFont(d, actVal, tw2 - 12, 11, 7.5); d.text(actVal, M + 26 + tw2, ty0 + 23);
+
+        var tWinLine = tcPdf.ok
+          ? (tcPdf.winner === "mileage" ? "Higher: Standard Mileage by " + usd(fromCents(tcPdf.diffC)) : (tcPdf.winner === "actual" ? "Higher: Actual Expenses by " + usd(fromCents(tcPdf.diffC)) : "Tie: " + usd(fromCents(tcPdf.actualC)))) + (rateTxt ? " (" + rateTxt + ")" : "")
+          : "Need 2+ odometer readings in period to compare Standard Mileage vs Actual Expenses.";
+        d.setFont("helvetica", "normal"); d.setFontSize(7.5); d.setTextColor(71, 85, 105);
+        fitPdfFont(d, tWinLine + " - Estimate only, confirm with CPA.", cwFull - 20, 7.5, 6);
+        d.text(tWinLine + " - Estimate only, confirm with CPA.", M + 10, ty0 + 44);
+        chartEndY += taxBoxH + 10;
+
+        // Income vs Expenses box
+        var ivPdf = incomeStats(pre);
+        var incBoxH = 68;
+        if (chartEndY + incBoxH > pageH - 42) { d.addPage(); chartEndY = 44; }
+        d.setFillColor(248, 250, 252); d.setDrawColor(203, 213, 225);
+        d.roundedRect(M, chartEndY, cwFull, incBoxH, 7, 7, "FD");
+        d.setFont("helvetica", "bold"); d.setFontSize(8.5); d.setTextColor(15, 23, 42);
+        d.text("INCOME VS EXPENSES (" + label.toUpperCase() + ")", M + 10, chartEndY + 14);
+        var ibx = [
+          ["TOTAL INCOME", usd(fromCents(ivPdf.incC)), [15, 23, 42]],
+          ["TOTAL EXPENSES", usd(fromCents(ivPdf.totC)), [15, 23, 42]],
+          ["NET PROFIT", usd(fromCents(ivPdf.netC)), ivPdf.netC < 0 ? [185, 28, 28] : [21, 128, 61]],
+          ["EXPENSE % OF INC", ivPdf.pct !== null ? ivPdf.pct.toFixed(1) + "%" : "—", [15, 23, 42]]
+        ];
+        var ibw = (cwFull - 35) / 4;
+        ibx.forEach(function (b, idx) {
+          var ix = M + 10 + idx * (ibw + 5);
+          d.setFillColor(255, 255, 255); d.setDrawColor(226, 232, 240);
+          d.roundedRect(ix, chartEndY + 21, ibw, 32, 4, 4, "FD");
+          d.setFont("helvetica", "bold"); d.setFontSize(6.5); d.setTextColor(100, 116, 139);
+          fitPdfFont(d, b[0], ibw - 8, 6.5, 5.5); d.text(b[0], ix + 5, chartEndY + 31);
+          d.setTextColor(b[2][0], b[2][1], b[2][2]); fitPdfFont(d, b[1], ibw - 8, 10.5, 6.5);
+          d.text(b[1], ix + 5, chartEndY + 46);
+        });
+        d.setFont("helvetica", "normal"); d.setFontSize(7); d.setTextColor(100, 116, 139);
+        d.text("Operating " + usd(fromCents(ivPdf.opC)) + " + Fixed " + usd(fromCents(ivPdf.fxC)) + " = Total Expenses " + usd(fromCents(ivPdf.totC)), M + 10, chartEndY + 62);
+        chartEndY += incBoxH + 10;
+
+        // Compact Monthly Income vs Expenses table on Yearly Total PDF
+        if (pre && pre.length === 4) {
+          var mRows = [];
+          for (var mm = 1; mm <= 12; mm++) {
+            var mp = pre + "-" + String(mm).padStart(2, "0");
+            var miv = incomeStats(mp);
+            if (!miv.incC && !miv.totC) continue;
+            mRows.push([mp, usd(fromCents(miv.incC)), usd(fromCents(miv.opC)), usd(fromCents(miv.fxC)), usd(fromCents(miv.totC)), usd(fromCents(miv.netC))]);
+          }
+          if (mRows.length) {
+            if (chartEndY > pageH - 110) { d.addPage(); chartEndY = 44; }
+            d.autoTable({
+              startY: chartEndY,
+              head: [["Month", "Income", "Operating", "Fixed", "Total Exp.", "Net Profit"]],
+              body: mRows,
+              styles: { fontSize: 8, cellPadding: 4 },
+              headStyles: { fillColor: [71, 85, 105] },
+              margin: { left: M, right: M }
+            });
+            chartEndY = d.lastAutoTable.finalY + 12;
+          }
         }
       }
 
@@ -1185,7 +1285,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         .sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : a.id - b.id); })
         .map(function (e) {
           var o = odoOf(e);
-          return [e.date, e.amount >= 0 ? "Deposit" : (isFix(e.cat) ? "Fixed" : "Operating"), lat(T(e.cat)), lat(T(e.note)), e.gal ? String(e.gal) : "", o ? String(o.val) : "", pm(e.amount)];
+          return [e.date, e.amount >= 0 ? "Deposit" : (isFix(e.cat) ? "Fixed" : "Operating"), lat(T(e.cat)), lat((T(e.note) || "") + (e.maint ? (e.note ? " [Maint]" : "[Maint]") : "")), e.gal ? String(e.gal) : "", o ? String(o.val) : "", pm(e.amount)];
         });
       if (!rows.length) rows = [["", "No " + kind + " entries", "", "", "", "", ""]];
       d.autoTable({
@@ -1232,16 +1332,23 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       Object.keys(Object.assign({}, a.by, b.by)).forEach(function (k) { rows.push([k, r2(a.by[k] || 0, 2), r2(b.by[k] || 0, 2)]); });
       if (kind === "total") {
         var tcX = taxCompare(pre);
+        var isSplit26X = tcX.yrKey === "2026" && !(S.tax && S.tax.rates && S.tax.rates["2026"]);
         rows.push([], ["Tax Deduction Estimate (" + tcX.yrKey + ")", "Value", "Note"]);
-        rows.push(["IRS Rate ($/mi)", tcX.rate, "Estimate only - confirm with CPA"]);
-        rows.push(["Deductible Actual Expenses ($)", r2(fromCents(tcX.actualC), 2), tcX.ticketC > 0 ? "Excludes deposits & $" + r2(fromCents(tcX.ticketC), 2) + " non-deductible Ticket(s)" : "Op + Fixed (excludes deposits)"]);
-        if (tcX.ticketC > 0) rows.push(["Excluded Non-Deductible Tickets ($)", r2(fromCents(tcX.ticketC), 2), "Included in spending totals, excluded from tax deduction"]);
+        rows.push(["IRS Rate ($/mi)", Math.round(tcX.rate * 1000) / 1000, isSplit26X ? "2026 split: $0.725/mi Jan-Jun & $0.760/mi Jul-Dec" : "Estimate only - confirm with CPA"]);
+        rows.push(["Deductible Actual Expenses ($)", fromCents(tcX.actualC), tcX.ticketC > 0 ? "Op + Fixed minus $" + fromCents(tcX.ticketC).toFixed(2) + " non-deductible Ticket(s)" : "Op + Fixed (excludes deposits)"]);
+        if (tcX.ticketC > 0) rows.push(["Excluded Non-Deductible Tickets ($)", fromCents(tcX.ticketC), "Included in spending totals, excluded from tax deduction"]);
         if (tcX.ok) {
-          rows.push(["Standard Mileage ($)", r2(fromCents(tcX.stdC), 2), tcX.miles + " mi x $" + tcX.rate.toFixed(3)]);
-          rows.push(["Higher Method", tcX.winner === "mileage" ? "Standard Mileage" : (tcX.winner === "actual" ? "Actual Expenses" : "Tie"), "Diff: $" + r2(fromCents(tcX.diffC), 2)]);
+          rows.push(["Standard Mileage ($)", fromCents(tcX.stdC), tcX.miles + " mi x $" + tcX.rate.toFixed(3)]);
+          rows.push(["Higher Method", tcX.winner === "mileage" ? "Standard Mileage" : (tcX.winner === "actual" ? "Actual Expenses" : "Tie"), "Diff: $" + fromCents(tcX.diffC).toFixed(2)]);
         } else {
           rows.push(["Standard Mileage ($)", "", "Need 2+ odometer readings in period"]);
         }
+        var ivX = incomeStats(pre), ivAll = incomeStats(null);
+        rows.push([], ["Income vs Expenses (" + label + ")", label, "All time"]);
+        rows.push(["Total Income ($)", fromCents(ivX.incC), fromCents(ivAll.incC)]);
+        rows.push(["Total Expenses - Op + Fixed ($)", fromCents(ivX.totC), fromCents(ivAll.totC)]);
+        rows.push(["Net Profit ($)", fromCents(ivX.netC), fromCents(ivAll.netC)]);
+        rows.push(["Expense % of Income", ivX.pct !== null ? ivX.pct + "%" : "", ivAll.pct !== null ? ivAll.pct + "%" : ""]);
       }
       return rows;
     }
@@ -1258,7 +1365,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       st.es.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : a.id - b.id); })
         .forEach(function (e) {
           var o = odoOf(e);
-          A.push([e.date, e.amount >= 0 ? "Deposit" : (isFix(e.cat) ? "Fixed" : "Operating"), T(e.cat), fromCents(toCents(e.amount)), T(e.note) || "", e.gal || "", o ? o.val : ""]);
+          A.push([e.date, e.amount >= 0 ? "Deposit" : (isFix(e.cat) ? "Fixed" : "Operating"), T(e.cat), fromCents(toCents(e.amount)), (T(e.note) || "") + (e.maint ? (e.note ? " [Maint]" : "[Maint]") : ""), e.gal || "", o ? o.val : ""]);
         });
       XLSX.utils.book_append_sheet(w, XLSX.utils.aoa_to_sheet(A), "Entries_" + k.toUpperCase());
       await saveFile(fname((pre || "all-time") + "_" + k) + ".xlsx", XLSX.write(w, { bookType: "xlsx", type: "array" }));
@@ -1270,12 +1377,14 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       var k = kind || "total";
       var w = XLSX.utils.book_new(), r2 = function (v, n) { return Math.round(v * Math.pow(10, n)) / Math.pow(10, n); };
       var ov = k === "total"
-        ? [["Month", "Operating", "Fixed", "Total", "Deposits", "Miles"]]
+        ? [["Month", "Operating", "Fixed", "Total", "Income", "Net Profit", "Deposits", "Miles"]]
         : [["Month", k === "fixed" ? "Fixed" : "Operating", "Miles"]];
       for (var m = 1; m <= 12; m++) {
         var pre = yr + "-" + String(m).padStart(2, "0"), st = stats(pre, k);
-        if (k === "total") ov.push([pre, r2(st.spOp, 2), r2(st.spFx, 2), r2(st.spOp + st.spFx, 2), r2(st.dp, 2), st.miles !== null ? r2(st.miles, 1) : ""]);
-        else ov.push([pre, r2(st.sp, 2), st.miles !== null ? r2(st.miles, 1) : ""]);
+        if (k === "total") {
+          var ivM = incomeStats(pre);
+          ov.push([pre, fromCents(ivM.opC), fromCents(ivM.fxC), fromCents(ivM.totC), fromCents(ivM.incC), fromCents(ivM.netC), fromCents(toCents(st.dp)), st.miles !== null ? r2(st.miles, 1) : ""]);
+        } else ov.push([pre, fromCents(toCents(st.sp)), st.miles !== null ? r2(st.miles, 1) : ""]);
       }
       XLSX.utils.book_append_sheet(w, XLSX.utils.aoa_to_sheet(ov), "Curve_" + k.toUpperCase());
       XLSX.utils.book_append_sheet(w, XLSX.utils.aoa_to_sheet(buildKindSheetRows(yr, k, "Year " + yr)), "Summary_" + k.toUpperCase());
@@ -1284,7 +1393,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       stY.es.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : a.id - b.id); })
         .forEach(function (e) {
           var o = odoOf(e);
-          E.push([e.date, e.amount >= 0 ? "Deposit" : (isFix(e.cat) ? "Fixed" : "Operating"), T(e.cat), fromCents(toCents(e.amount)), T(e.note) || "", e.gal || "", o ? o.val : ""]);
+          E.push([e.date, e.amount >= 0 ? "Deposit" : (isFix(e.cat) ? "Fixed" : "Operating"), T(e.cat), fromCents(toCents(e.amount)), (T(e.note) || "") + (e.maint ? (e.note ? " [Maint]" : "[Maint]") : ""), e.gal || "", o ? o.val : ""]);
         });
       XLSX.utils.book_append_sheet(w, XLSX.utils.aoa_to_sheet(E), "Entries_" + k.toUpperCase());
       await saveFile(fname("Year_" + yr + "_" + k) + ".xlsx", XLSX.write(w, { bookType: "xlsx", type: "array" }));
