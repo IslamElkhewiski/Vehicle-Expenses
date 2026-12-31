@@ -1,4 +1,15 @@
 
+var APP_VERSION = "v20", APP_DATE = "30 Dec 2026";
+var CHANGELOG = [
+  { v: "v20", d: "30 Dec 2026", ar: ["خانة التانك الكامل علشان حساب استهلاك البنزين يبقى أدق.", "تسجيل الدخل وصافي الربح لكل ميل.", "نسبة استخدام الشغل.", "مصاريف متكررة تسجلها بضغطة واحدة."], items: ["Full tank checkbox for accurate MPG.", "Income with net profit per mile.", "Business use %.", "Recurring expenses you record with one tap."] },
+  { v: "v19", d: "30 Dec 2026", ar: ["الأرقام الكبيرة بتصغر علشان تفضل جوه المربعات.", "حساب الاستهلاك بيتخطى الفترة اللي ناقص فيها جالونات أو عداد.", "ضرايب 2026: ‏72.5 سنت من يناير لآخر يونيو و76 سنت من يوليو.", "المتوسط الشهري بيتحسب من أول تسجيل في السنة."], items: ["Big numbers now shrink to fit their boxes.", "MPG skips stretches with a missing gallons or odometer entry.", "2026 tax estimate uses 72.5c (Jan-Jun) and 76c (Jul-Dec).", "Yearly monthly average counts only months since your first record."] },
+  { v: "v18", d: "30 Dec 2026", items: ["Added styled printable How to use PDF guide in English & Arabic (native RTL shaping) driven by a single GUIDE_DATA source.", "Added EN / عربي language toggle inside How to use.", "Live APP_VERSION, APP_DATE, and CHANGELOG auto-sync into both PDF guides."] },
+  { v: "v17", d: "30 Dec 2026", items: ["Updated How to use guide with all new features: custom Oil Change interval, Front/Rear Tires & presets, California 90-day DMV window, Tax Deduction Comparison (Ticket exclusion), Arabic → US English translation, SVG donut scaling, and What's new changelog."] },
+  { v: "v16", d: "30 Dec 2026", items: ["Added visible version badge and collapsible What's new changelog.", "Expanded Arabic → US English car dictionary (wheel alignment, windshield, license plate, toll, smog check, tire rotation, flat tire).", "Added timeout guard for online translation fallback APIs."] },
+  { v: "v15", d: "30 Dec 2026", items: ["Excluded non-deductible Ticket fines from Tax Deduction Comparison only (kept in spending totals and charts).", "Updated PDF/Excel tax summaries and health reconciliation checks."] },
+  { v: "v14", d: "30 Dec 2026", items: ["Added Maintenance & DMV alerts card (custom Oil Change interval, Front/Rear/All 4 Tires with offline vehicle-type presets, California 90-day DMV renewal window).", "Added Tax Deduction Comparison (Standard Mileage vs Actual Expenses) with editable IRS rate per year."] },
+  { v: "v13", d: "30 Dec 2026", items: ["Fixed SVG donut chart overflow with larger ring and dynamic text scaling.", "Upgraded financial math to integer cents, strict leap-year/calendar date validation, and DST-safe day diffs.", "Removed unused voice-words.json and duplicate _nojekyll files."] }
+];
 var LIBS = {};
 function loadScript(src) {
   if (!LIBS[src]) LIBS[src] = new Promise(function (res) {
@@ -13,7 +24,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
 
     if (window.top !== window.self) { document.documentElement.style.display = "none"; }
     function cl(x) {
-      var o = { entries: [], log: [], odo: [], tr: {}, oil: { every: 5000, base: null } }; if (!x || typeof x !== "object") return o;
+      var o = { entries: [], log: [], odo: [], tr: {}, oil: { every: 5000, months: 6, base: null, baseDate: "" }, tires: { vtype: "sedan", every: 50000, years: 5, rotate: 7500, base: null, baseDate: "", front: { val: null, date: "" }, rear: { val: null, date: "" } }, dmv: { dueDate: "" }, tax: { rates: {} }, inc: [], rec: [], biz: 100 }; if (!x || typeof x !== "object") return o;
       var str = function (v, n) { return typeof v === "string" ? v.slice(0, n) : ""; };
       var nm = function (v) { return typeof v === "number" && isFinite(v) ? v : null; };
       var dt = function (v) { return okDate(v); };
@@ -26,7 +37,10 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         if (e && dt(e.date) && nm(e.amount) !== null && nm(e.id) !== null) {
           var n = { id: e.id, date: e.date, amount: e.amount, note: str(e.note, 200), cat: str(e.cat, 80), at: str(e.at, 40) };
           if (nm(e.gal) !== null && e.gal > 0) n.gal = e.gal;
+          if (e.part === true) n.part = true;
           if (nm(e.oid) !== null) n.oid = e.oid;
+          if (dt(e.dmvDue)) n.dmvDue = e.dmvDue;
+          if (e.tirePos === "all" || e.tirePos === "front" || e.tirePos === "rear") n.tirePos = e.tirePos;
           o.entries.push(n);
         }
       });
@@ -37,8 +51,35 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       o.ver = nm(x.ver) || 0; o.last = str(x.last, 60); if (nm(x.lastBackup)) o.lastBackup = x.lastBackup;
       if (x.oil && typeof x.oil === "object") {
         if (nm(x.oil.every) !== null && x.oil.every >= 100 && x.oil.every <= 50000) o.oil.every = Math.round(x.oil.every);
+        if (nm(x.oil.months) !== null && x.oil.months >= 1 && x.oil.months <= 36) o.oil.months = Math.round(x.oil.months);
         if (nm(x.oil.base) !== null && x.oil.base >= 0) o.oil.base = x.oil.base;
+        if (dt(x.oil.baseDate)) o.oil.baseDate = x.oil.baseDate;
       }
+      if (x.tires && typeof x.tires === "object") {
+        if (typeof x.tires.vtype === "string" && /^(sedan|ev|suv|delivery|custom)$/.test(x.tires.vtype)) o.tires.vtype = x.tires.vtype;
+        if (nm(x.tires.every) !== null && x.tires.every >= 5000 && x.tires.every <= 150000) o.tires.every = Math.round(x.tires.every);
+        if (nm(x.tires.years) !== null && x.tires.years >= 1 && x.tires.years <= 15) o.tires.years = Math.round(x.tires.years);
+        if (nm(x.tires.rotate) !== null && x.tires.rotate >= 1000 && x.tires.rotate <= 30000) o.tires.rotate = Math.round(x.tires.rotate);
+        if (nm(x.tires.base) !== null && x.tires.base >= 0) o.tires.base = x.tires.base;
+        if (dt(x.tires.baseDate)) o.tires.baseDate = x.tires.baseDate;
+        ["front", "rear"].forEach(function (ax) {
+          var q = x.tires[ax];
+          if (q && typeof q === "object") {
+            if (nm(q.val) !== null && q.val >= 0) o.tires[ax].val = q.val;
+            if (dt(q.date)) o.tires[ax].date = q.date;
+          }
+        });
+      }
+      if (x.dmv && typeof x.dmv === "object" && dt(x.dmv.dueDate)) o.dmv.dueDate = x.dmv.dueDate;
+      if (x.tax && typeof x.tax === "object" && x.tax.rates && typeof x.tax.rates === "object") {
+        Object.keys(x.tax.rates).forEach(function (yr) {
+          var rv = x.tax.rates[yr];
+          if (/^(19|20)\d\d$/.test(yr) && nm(rv) !== null && rv > 0 && rv <= 5) o.tax.rates[yr] = Math.round(rv * 1000) / 1000;
+        });
+      }
+      (Array.isArray(x.inc) ? x.inc : []).forEach(function (q) { if (q && nm(q.id) !== null && dt(q.date) && nm(q.amt) > 0) o.inc.push({ id: q.id, date: q.date, amt: q.amt }); });
+      (Array.isArray(x.rec) ? x.rec : []).forEach(function (q) { if (q && nm(q.id) !== null && dt(q.next) && nm(q.amt) > 0 && [1, 6, 12].indexOf(q.every) > -1) o.rec.push({ id: q.id, cat: str(q.cat, 80), amt: q.amt, every: q.every, next: q.next }); });
+      if (nm(x.biz) !== null && x.biz >= 0 && x.biz <= 100) o.biz = x.biz;
       if (x.tr && typeof x.tr === "object") {
         Object.keys(x.tr).slice(0, 500).forEach(function (k) {
           if (typeof x.tr[k] === "string") o.tr[k.slice(0, 400)] = x.tr[k].slice(0, 400);
@@ -178,8 +219,8 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
 
     var TR_PENDING = {};
     /* offline car dictionary: used first; other words go to online translation. "Arabic|Arabic=English" */
-    var NOUNS = "بنزين|وقود=gas;زيت=oil;فلتر|فلاتر=filter;هوا|هواء=air;مكيف|تكييف=AC;فريون=freon;فرامل|فرمل|فرملة=brake;تيل|فحمات=brake pads;طنابير|هوبات|ديسكات=rotors;كاوتش|كفر|كفرات|اطار|اطارات|عجل|عجلة=tire;جنط|جنوط=rim;بطارية=battery;دينامو=alternator;مارش|سلف=starter;بوجيه|بوجيهات=spark plugs;موتور|محرك|ماتور=engine;فتيس|جير|قير=transmission;دبرياج|كلتش=clutch;ردياتير|رديتر=radiator;مياه|ميه|ماء=water;سير|سيور=belt;طرمبة|طلمبة=pump;مساعدين|مساعد=shocks;عفشة=suspension;دركسيون=steering;شكمان|عادم=exhaust;لمبة|لمبه|لمبات=bulb;نور|انوار|فانوس|فوانيس=light;مساحات|مساحة=wipers;زجاج|ازاز=glass;مراية|مرايا=mirror;باب=door;كرسي|كراسي=seat;فرش=upholstery;دواسات=floor mats;اكصدام|اكسدام=bumper;رفرف=fender;كبوت=hood;شنطة=trunk;دهان|بوية=paint;سمكرة=body work;كهربا|كهرباء=electrical;حساس=sensor;فيوز=fuse;خرطوم=hose;مروحة=fan;عربية|سيارة=car;مخالفة|غرامة=ticket;تأمين=insurance;تسجيل|رخصة|استمارة=registration;فحص=inspection;ركنة|باركينج|موقف=parking;رسوم=fees;طريق=road;ونش|سطحة=towing;ميكانيكي=mechanic;مصنعية=labor;قطع غيار=spare parts;اكسسوارات=accessories;شاحن=charger;موبايل|تليفون=phone;شهر=month;سنة=year;محطة=station;مغسلة=car wash";
-    var VERBS = "تغيير|غيار=change;تصليح|اصلاح|صيانة=repair;غسيل=wash;تركيب=installation;ترصيص=balancing;ضبط|وزن=alignment;تعبئة|شحن=refill;تنظيف=cleaning;كشف=check;تجديد=renewal;نفخ=inflation";
+    var NOUNS = "بنزين|وقود=gas;زيت=oil;كارتة|كارته|بوابة=toll;مرور=DMV;سموج=smog check;زوايا=alignment;لوحة|لوحات|نمرة|نمر=license plate;مسمار=nail;بنشر=flat tire;رقعة|لحام=patch;برابريز=windshield;ملاكي=sedan;فلتر|فلاتر=filter;هوا|هواء=air;مكيف|تكييف=AC;فريون=freon;فرامل|فرمل|فرملة=brake;تيل|فحمات=brake pads;طنابير|هوبات|ديسكات=rotors;كاوتش|كفر|كفرات|اطار|اطارات|عجل|عجلة=tire;جنط|جنوط=rim;بطارية=battery;دينامو=alternator;مارش|سلف=starter;بوجيه|بوجيهات=spark plugs;موتور|محرك|ماتور=engine;فتيس|جير|قير=transmission;دبرياج|كلتش=clutch;ردياتير|رديتر=radiator;مياه|ميه|ماء=water;سير|سيور=belt;طرمبة|طلمبة=pump;مساعدين|مساعد=shocks;عفشة=suspension;دركسيون=steering;شكمان|عادم=exhaust;لمبة|لمبه|لمبات=bulb;نور|انوار|فانوس|فوانيس=light;مساحات|مساحة=wipers;زجاج|ازاز=glass;مراية|مرايا=mirror;باب=door;كرسي|كراسي=seat;فرش=upholstery;دواسات=floor mats;اكصدام|اكسدام=bumper;رفرف=fender;كبوت=hood;شنطة=trunk;دهان|بوية=paint;سمكرة=body work;كهربا|كهرباء=electrical;حساس=sensor;فيوز=fuse;خرطوم=hose;مروحة=fan;عربية|سيارة=car;مخالفة|غرامة=ticket;تأمين=insurance;تسجيل|رخصة|استمارة=registration;فحص=inspection;ركنة|باركينج|موقف=parking;رسوم=fees;طريق=road;ونش|سطحة=towing;ميكانيكي=mechanic;مصنعية=labor;قطع غيار=spare parts;اكسسوارات=accessories;شاحن=charger;موبايل|تليفون=phone;شهر=month;سنة=year;محطة=station;مغسلة=car wash";
+    var VERBS = "تغيير|غيار=change;تدوير|تبديل=rotation;تلميع=detailing;تصليح|اصلاح|صيانة=repair;غسيل=wash;تركيب=installation;ترصيص=balancing;ضبط|وزن=alignment;تعبئة|شحن=refill;تنظيف=cleaning;كشف=check;تجديد=renewal;نفخ=inflation";
     var ADJ = "امامي|امامية|قدام|قدامي|قدامية=front;خلفي|خلفية|ورا|وراني=rear;يمين=right;شمال|يسار=left;جديد|جديدة=new;مستعمل=used;شهري=monthly;سنوي=yearly;كامل=full";
     var WORDS = "و=and;مع=with;في|عند=at;من=from;ل|علي=for;تاني=again;كمان=also";
     function norm(s) { return s.replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي"); }
@@ -197,10 +238,32 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     }
     function hasArabic(s) { return /[\u0600-\u06FF]/.test(String(s || "")); }
     /* returns "" if any Arabic word is unknown, so the original text is kept (no half translation) */
+    var PHRASE_EN = [
+      ["ترصيص وضبط زوايا", "balancing and wheel alignment"],
+      ["ضبط زوايا", "wheel alignment"],
+      ["زجاج امامي", "windshield"],
+      ["رسوم طريق", "toll"],
+      ["لوحه عربيه", "license plate"],
+      ["لوحه سياره", "license plate"],
+      ["نمره عربيه", "license plate"],
+      ["فحص سموج", "smog check"],
+      ["تدوير كاوتش", "tire rotation"],
+      ["تبديل كاوتش", "tire rotation"],
+      ["مسمار في الكاوتش", "nail in tire"],
+      ["مسمار كاوتش", "nail in tire"],
+      ["غيار زيت", "oil change"],
+      ["تغيير زيت", "oil change"],
+      ["غيار كاوتش", "tire change"],
+      ["تغيير كاوتش", "tire change"]
+    ];
     function dictTranslate(s) {
       var t = String(s || "").trim();
       if (!hasArabic(t)) return t;
-      var words = norm(t).replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); }).split(/[\s،,+\/-]+/).filter(Boolean);
+      var nt = norm(t).replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); }).replace(/\s+/g, " ").trim();
+      for (var pi = 0; pi < PHRASE_EN.length; pi++) {
+        if (nt === PHRASE_EN[pi][0]) return PHRASE_EN[pi][1].charAt(0).toUpperCase() + PHRASE_EN[pi][1].slice(1);
+      }
+      var words = nt.split(/[\s،,+\/-]+/).filter(Boolean);
       var out = [], nouns = [], verb = "";
       function flush() { var p = nouns.join(" "); if (verb) p = (p ? p + " " : "") + verb; if (p) out.push(p); nouns = []; verb = ""; }
       for (var i = 0; i < words.length; i++) {
@@ -218,16 +281,22 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       return r.charAt(0).toUpperCase() + r.slice(1);
     }
 
+    async function fetchWithTimeout(url, ms) {
+      var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 3500) : null;
+      try { return await fetch(url, { referrerPolicy: "no-referrer", signal: ctrl ? ctrl.signal : undefined }); }
+      finally { if (timer) clearTimeout(timer); }
+    }
     async function fetchGoogleTr(text) {
       var u = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=ar&tl=en&dt=t&q=" + encodeURIComponent(text);
-      var r = await fetch(u, { referrerPolicy: "no-referrer" });
+      var r = await fetchWithTimeout(u, 3500);
       if (!r.ok) throw new Error("gtx");
       var j = await r.json();
       return (Array.isArray(j) && Array.isArray(j[0]) ? j[0].map(function (x) { return x && x[0] ? x[0] : ""; }).join("") : "").trim();
     }
     async function fetchMyMemoryTr(text) {
       var u = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) + "&langpair=ar|en";
-      var r = await fetch(u, { referrerPolicy: "no-referrer" });
+      var r = await fetchWithTimeout(u, 3500);
       if (!r.ok) throw new Error("mm");
       var j = await r.json();
       return (j && j.responseData && j.responseData.translatedText || "").trim();
@@ -264,12 +333,12 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       });
     }
 
-    var OPS = ["Gas", "Oil change", "Car wash", "Ticket", "Other"], FIX = ["Registration", "Insurance", "Smog check", "Other fixed"];
+    var OPS = ["Gas", "Oil change", "Car wash", "Tires", "Ticket", "Other"], FIX = ["Registration", "Insurance", "Smog check", "Other fixed"];
     function fillCats() {
       var h = function (l, a) { return '<optgroup label="' + l + '">' + a.map(function (c) { return "<option>" + c + "</option>"; }).join("") + "</optgroup>"; };
       $("cat").innerHTML = $("ec").innerHTML = h("Operating", OPS) + h("Fixed", FIX);
     }
-    var CATCOL = { "Gas": "#2563eb", "Oil change": "#7c3aed", "Car wash": "#0891b2", "Ticket": "#dc2626", "Other": "#d97706", "Registration": "#0f766e", "Insurance": "#4f46e5", "Smog check": "#ca8a04", "Other fixed": "#9333ea" };
+    var CATCOL = { "Gas": "#2563eb", "Oil change": "#7c3aed", "Car wash": "#0891b2", "Tires": "#ea580c", "Ticket": "#dc2626", "Other": "#d97706", "Registration": "#0f766e", "Insurance": "#4f46e5", "Smog check": "#ca8a04", "Other fixed": "#9333ea" };
     var RMODE = "month", RK = "total";
     var KL = { op: "Operating expenses only", fixed: "Fixed expenses only", total: "Total (operating + fixed)" };
     function catKey(c) {
@@ -305,29 +374,63 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     /* ---- oil change counter ---- */
     var OIL_STEPS = [1000, 3000, 5000, 7000, 7500, 10000];
     function byDate(a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : a.id - b.id); }
+    function addMonthsSafe(isoDate, months) {
+      if (!okDate(isoDate)) return "";
+      var y = parseInt(isoDate.slice(0, 4), 10), m = parseInt(isoDate.slice(5, 7), 10) - 1, d = parseInt(isoDate.slice(8, 10), 10);
+      var total = m + months, ny = y + Math.floor(total / 12), nm = ((total % 12) + 12) % 12;
+      var leap = (ny % 4 === 0 && ny % 100 !== 0) || (ny % 400 === 0);
+      var dim = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][nm];
+      var nd = Math.min(d, dim);
+      return ny + "-" + String(nm + 1).padStart(2, "0") + "-" + String(nd).padStart(2, "0");
+    }
+    function addYearsSafe(isoDate, years) { return addMonthsSafe(isoDate, years * 12); }
     function dayDiff(a, b) {
       var au = Date.UTC(parseInt(a.slice(0, 4), 10), parseInt(a.slice(5, 7), 10) - 1, parseInt(a.slice(8, 10), 10));
       var bu = Date.UTC(parseInt(b.slice(0, 4), 10), parseInt(b.slice(5, 7), 10) - 1, parseInt(b.slice(8, 10), 10));
       return Math.round((bu - au) / 864e5);
     }
-    function oilInfo() {
-      var every = S.oil.every, od = (S.odo || []).slice().sort(byDate), r = { every: every, cur: null, curDate: "", last: null, fromEntry: false, noOdo: false };
-      od.forEach(function (o) { if (r.cur === null || o.val >= r.cur) { r.cur = o.val; r.curDate = o.date; } });
+    function latestOdo() {
+      var cur = null, curDate = "";
+      (S.odo || []).slice().sort(byDate).forEach(function (o) { if (cur === null || o.val >= cur) { cur = o.val; curDate = o.date; } });
+      return { cur: cur, curDate: curDate };
+    }
+    function oilInfo(refDate) {
+      var td = okDate(refDate) ? refDate : iso(new Date());
+      S.oil = S.oil || { every: 5000, months: 6, base: null, baseDate: "" };
+      var every = S.oil.every || 5000, months = S.oil.months || 6;
+      var od = (S.odo || []).slice().sort(byDate), lo = latestOdo();
+      var r = { every: every, months: months, cur: lo.cur, curDate: lo.curDate, last: null, fromEntry: false, noOdo: false, driven: null, left: null, dueDate: "", daysLeft: null, state: null };
       S.entries.forEach(function (e) {
         if (e.amount >= 0 || catKey(e.cat) !== "Oil change") return;
         var o = odoOf(e);
-        if (!o) { r.noOdo = true; return; }
-        if (!r.last || o.date > r.last.date || (o.date === r.last.date && o.val > r.last.val)) r.last = { val: o.val, date: o.date };
-      });
-      r.fromEntry = !!r.last;
-      if (!r.last && S.oil.base !== null) r.last = { val: S.oil.base, date: "" };
-      if (r.last) {
-        r.due = r.last.val + every;
-        if (r.cur !== null) {
-          r.left = r.due - r.cur;
-          r.pct = Math.max(0, Math.min(100, (r.cur - r.last.val) / every * 100));
-          r.state = r.left < 0 ? "over" : (r.left <= Math.max(300, every * 0.1) ? "soon" : "ok");
+        if (!o) {
+          r.noOdo = true;
+          if (!r.last || e.date > r.last.date) r.last = { val: null, date: e.date };
+          return;
         }
+        if (!r.last || r.last.val === null || o.date > r.last.date || (o.date === r.last.date && o.val > r.last.val)) r.last = { val: o.val, date: o.date };
+      });
+      r.fromEntry = !!(r.last && r.last.val !== null);
+      if (!r.last && S.oil.base !== null) r.last = { val: S.oil.base, date: S.oil.baseDate || "" };
+      else if (r.last && r.last.val === null && S.oil.base !== null) r.last.val = S.oil.base;
+      if (r.last) {
+        if (r.last.date && okDate(r.last.date)) {
+          r.dueDate = addMonthsSafe(r.last.date, months);
+          r.daysLeft = dayDiff(td, r.dueDate);
+        }
+        if (r.last.val !== null) {
+          r.due = r.last.val + every;
+          if (r.cur !== null) {
+            r.driven = r.cur - r.last.val;
+            r.left = r.due - r.cur;
+            r.pct = Math.max(0, Math.min(100, r.driven / every * 100));
+          }
+        }
+        var mState = r.left === null ? null : (r.left < 0 ? "over" : (r.left <= Math.max(300, every * 0.1) ? "soon" : "ok"));
+        var dState = r.daysLeft === null ? null : (r.daysLeft < 0 ? "over" : (r.daysLeft <= 30 ? "soon" : "ok"));
+        if (mState === "over" || dState === "over") r.state = "over";
+        else if (mState === "soon" || dState === "soon") r.state = "soon";
+        else if (mState === "ok" || dState === "ok") r.state = "ok";
       }
       if (od.length > 1) {
         var latest = od[od.length - 1], first = od.filter(function (o) { return dayDiff(o.date, latest.date) <= 60; })[0];
@@ -335,6 +438,193 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         if (span >= 7 && mi > 0) r.pace = mi / span;
       }
       return r;
+    }
+    var TIRE_PRESETS = {
+      sedan:    { label: "Sedan / Compact", every: 50000, years: 5, rotate: 7500 },
+      ev:       { label: "Hybrid / EV", every: 37500, years: 5, rotate: 6000 },
+      suv:      { label: "SUV / Crossover", every: 50000, years: 5, rotate: 7500 },
+      delivery: { label: "Delivery / High-mileage", every: 40000, years: 4, rotate: 5000 },
+      custom:   { label: "Custom (warranty/shop)", every: null, years: null, rotate: null }
+    };
+    function calcTireAxle(last, lo, every, years, rotate, td) {
+      if (!last || (last.val === null && !last.date)) return { last: null, driven: null, milesLeft: null, dueDate: "", daysLeft: null, rotLeft: null, rotDue: false, rotSoon: false, state: null };
+      var r = { last: last, driven: null, milesLeft: null, dueDate: "", daysLeft: null, rotLeft: null, rotDue: false, rotSoon: false, state: null };
+      if (last.date && okDate(last.date)) { r.dueDate = addYearsSafe(last.date, years); r.daysLeft = dayDiff(td, r.dueDate); }
+      if (last.val !== null && lo.cur !== null) {
+        r.driven = Math.max(0, lo.cur - last.val);
+        r.milesLeft = (last.val + every) - lo.cur;
+        var mod = r.driven % rotate;
+        if (r.driven >= rotate) { r.rotDue = true; r.rotLeft = rotate - mod; }
+        else { r.rotLeft = rotate - r.driven; r.rotSoon = r.rotLeft <= 500; }
+      }
+      var mSt = r.milesLeft === null ? null : (r.milesLeft < 0 ? "over" : (r.milesLeft <= Math.max(2000, every * 0.1) ? "soon" : "ok"));
+      var dSt = r.daysLeft === null ? null : (r.daysLeft < 0 ? "over" : (r.daysLeft <= 90 ? "soon" : "ok"));
+      if (mSt === "over" || dSt === "over") r.state = "over";
+      else if (mSt === "soon" || dSt === "soon") r.state = "soon";
+      else if (mSt === "ok" || dSt === "ok") r.state = "ok";
+      return r;
+    }
+    function tiresInfo(refDate) {
+      var td = okDate(refDate) ? refDate : iso(new Date());
+      S.tires = S.tires || { vtype: "sedan", every: 50000, years: 5, rotate: 7500, base: null, baseDate: "", front: { val: null, date: "" }, rear: { val: null, date: "" } };
+      var vtype = TIRE_PRESETS[S.tires.vtype] ? S.tires.vtype : "sedan";
+      var every = S.tires.every || 50000, years = S.tires.years || 5, rotate = S.tires.rotate || 7500;
+      var lo = latestOdo();
+      var fLast = null, rLast = null;
+      function pick(cur, cand) {
+        if (!cur) return cand;
+        if (cur.val === null && cand.val !== null) return cand;
+        if (cand.val !== null && (cand.date > cur.date || (cand.date === cur.date && cand.val > cur.val))) return cand;
+        if (cand.val === null && cur.val === null && cand.date > cur.date) return cand;
+        return cur;
+      }
+      S.entries.forEach(function (e) {
+        if (e.amount >= 0 || catKey(e.cat) !== "Tires") return;
+        var o = odoOf(e), pos = (e.tirePos === "front" || e.tirePos === "rear") ? e.tirePos : "all";
+        var cand = { val: o ? o.val : null, date: o ? o.date : e.date };
+        if (pos === "all" || pos === "front") fLast = pick(fLast, cand);
+        if (pos === "all" || pos === "rear") rLast = pick(rLast, cand);
+      });
+      if (!fLast && S.tires.front && (S.tires.front.val !== null || S.tires.front.date)) fLast = { val: S.tires.front.val, date: S.tires.front.date || "" };
+      if (!rLast && S.tires.rear && (S.tires.rear.val !== null || S.tires.rear.date)) rLast = { val: S.tires.rear.val, date: S.tires.rear.date || "" };
+      if (!fLast && (S.tires.base !== null || S.tires.baseDate)) fLast = { val: S.tires.base, date: S.tires.baseDate || "" };
+      if (!rLast && (S.tires.base !== null || S.tires.baseDate)) rLast = { val: S.tires.base, date: S.tires.baseDate || "" };
+      var front = calcTireAxle(fLast, lo, every, years, rotate, td);
+      var rear = calcTireAxle(rLast, lo, every, years, rotate, td);
+      var rank = { ok: 1, soon: 2, over: 3 }, state = null;
+      [front.state, rear.state].forEach(function (st) { if (st && (!state || rank[st] > rank[state])) state = st; });
+      return { vtype: vtype, every: every, years: years, rotate: rotate, cur: lo.cur, front: front, rear: rear, state: state, last: front.last || rear.last, driven: front.driven !== null ? front.driven : rear.driven, milesLeft: front.milesLeft !== null ? front.milesLeft : rear.milesLeft, daysLeft: front.daysLeft !== null ? front.daysLeft : rear.daysLeft, dueDate: front.dueDate || rear.dueDate, rotDue: front.rotDue || rear.rotDue, rotSoon: front.rotSoon || rear.rotSoon, rotLeft: front.rotLeft !== null ? front.rotLeft : rear.rotLeft };
+    }
+    function dmvInfo(refDate) {
+      var td = okDate(refDate) ? refDate : iso(new Date());
+      S.dmv = S.dmv || { dueDate: "" };
+      var due = okDate(S.dmv.dueDate) ? S.dmv.dueDate : "";
+      if (!due) return { dueDate: "", daysLeft: null, state: "none", label: "Not set" };
+      var daysLeft = dayDiff(td, due);
+      var state = "ok", label = "OK";
+      if (daysLeft < 0) { state = "over"; label = "Overdue"; }
+      else if (daysLeft <= 30) { state = "soon"; label = "Due soon"; }
+      else if (daysLeft <= 90) { state = "soon"; label = "Window open"; }
+      return { dueDate: due, daysLeft: daysLeft, state: state, label: label, windowOpen: daysLeft >= 0 && daysLeft <= 90 };
+    }
+    var DEFAULT_IRS_RATES = { "2024": 0.67, "2025": 0.70, "2026": 0.76, "2027": 0.765 };
+    function getIrsRate(yr) {
+      var y = String(yr || "");
+      if (S && S.tax && S.tax.rates && typeof S.tax.rates[y] === "number" && isFinite(S.tax.rates[y]) && S.tax.rates[y] > 0) return S.tax.rates[y];
+      return DEFAULT_IRS_RATES[y] || 0.70;
+    }
+    function taxCompare(pre, rateOverride) {
+      var st = stats(pre, "total");
+      var yrKey = pre ? pre.slice(0, 4) : String(new Date().getFullYear());
+      var auto = !(S.tax && S.tax.rates && S.tax.rates[yrKey]);
+      var rate = (typeof rateOverride === "number" && isFinite(rateOverride) && rateOverride > 0) ? rateOverride : getIrsRate(yrKey);
+      var actualOpC = toCents(st.spOp), actualFxC = toCents(st.spFx), grossActualC = actualOpC + actualFxC;
+      var ticketC = Math.max(0, toCents(st.by["Ticket"] || 0));
+      var actualC = Math.max(0, grossActualC - ticketC);
+      var miles = (st.miles !== null && st.miles > 0) ? st.miles : null;
+      if (miles === null) {
+        return { ok: false, reason: "insufficient_miles", yrKey: yrKey, rate: rate, miles: st.miles, stdC: null, actualOpC: actualOpC, actualFxC: actualFxC, grossActualC: grossActualC, ticketC: ticketC, actualC: actualC, winner: null, diffC: null };
+      }
+      /* IRS 2026: 72.5c Jan-Jun, 76c Jul-Dec */
+      if (yrKey === "2026" && auto && !rateOverride) {
+        var h1 = 0;
+        if (pre && pre.length === 7) h1 = pre.slice(5) <= "06" ? miles : 0;
+        else {
+          var od = (S.odo || []).slice().sort(byDate);
+          var upto = function (d) { return od.filter(function (o) { return o.date < d; }).pop(); };
+          var a = upto("2026-01-01") || od.filter(function (o) { return o.date >= "2026-01-01"; })[0], b = upto("2026-07-01");
+          if (a && b) h1 = Math.max(0, Math.min(miles, b.val - a.val));
+        }
+        rate = (h1 * 0.725 + (miles - h1) * 0.76) / miles;
+      }
+      var stdC = Math.round(miles * rate * 100);
+      var diffC = Math.abs(stdC - actualC);
+      var winner = stdC > actualC ? "mileage" : (actualC > stdC ? "actual" : "tie");
+      return { ok: true, yrKey: yrKey, rate: rate, miles: miles, stdC: stdC, actualOpC: actualOpC, actualFxC: actualFxC, grossActualC: grossActualC, ticketC: ticketC, actualC: actualC, winner: winner, diffC: diffC };
+    }
+    function renderChangelog() {
+      var vb = $("appver"), cv = $("clver"), cb = $("changelogbody");
+      if (vb) vb.textContent = APP_VERSION;
+      if (cv) cv.textContent = APP_VERSION + " · " + APP_DATE;
+      if (!cb) return;
+      cb.innerHTML = CHANGELOG.map(function (c) {
+        return '<div class="cl-ver"><div class="cl-hd"><b>' + esc(c.v) + '</b><small>' + esc(c.d) + '</small></div><ul>' +
+          c.items.map(function (it) { return '<li>' + esc(it) + '</li>'; }).join("") + '</ul></div>';
+      }).join("");
+    }
+    function renderMaint() {
+      var box = $("maintbody"), badge = $("maintst");
+      if (!box || !badge) return;
+      var o = oilInfo(), t = tiresInfo(), d = dmvInfo();
+      var rank = { ok: 1, none: 0, soon: 2, over: 3 }, worst = "none";
+      [o.state || "none", t.state || "none", d.state || "none"].forEach(function (s) { if ((rank[s] || 0) > (rank[worst] || 0)) worst = s; });
+      if (worst === "none") { badge.textContent = ""; badge.className = "oil-st"; }
+      else { badge.className = "oil-st s-" + worst; badge.textContent = worst === "over" ? "Action due" : (worst === "soon" ? "Upcoming" : "All good"); }
+
+      function chip(st, lbl) { return st ? '<span class="oil-st s-' + st + '">' + esc(lbl) + '</span>' : '<span class="oil-st" style="opacity:.6">Not set</span>'; }
+      var oilLbl = o.state === "over" ? "Overdue" : (o.state === "soon" ? "Due soon" : (o.state === "ok" ? "OK" : ""));
+      var oilTxt = !o.last ? "Log an <strong>Oil change</strong> entry with odometer &amp; date to start tracking."
+        : (o.driven !== null ? "Driven <strong>" + num(o.driven) + " mi</strong> · " + (o.left >= 0 ? "<strong>" + num(o.left) + " mi</strong> left" : "<strong>" + num(-o.left) + " mi overdue</strong>") : "Odometer baseline needed") +
+          (o.daysLeft !== null ? "<br>Time due <strong>" + esc(o.dueDate) + "</strong> · " + (o.daysLeft >= 0 ? "<strong>" + num(o.daysLeft) + " days</strong> left" : "<strong>" + num(-o.daysLeft) + " days overdue</strong>") : "");
+
+      function axleLine(name, ax) {
+        if (!ax.last) return name + ': <span style="opacity:.7">Not logged yet</span>';
+        var parts = [];
+        if (ax.driven !== null) parts.push("<strong>" + num(ax.driven) + " mi</strong> driven · " + (ax.milesLeft >= 0 ? "<strong>" + num(ax.milesLeft) + " mi</strong> left" : "<strong style='color:var(--bad)'>" + num(-ax.milesLeft) + " mi overdue</strong>"));
+        else parts.push("Odometer needed");
+        if (ax.daysLeft !== null) parts.push("age due <strong>" + esc(ax.dueDate) + "</strong> (" + (ax.daysLeft >= 0 ? num(ax.daysLeft) + "d left" : num(-ax.daysLeft) + "d overdue") + ")");
+        if (ax.rotLeft !== null) parts.push(ax.rotDue ? "<strong style='color:#fb923c'>Rotate now</strong>" : (ax.rotSoon ? "<strong style='color:#fb923c'>Rotate soon (" + num(ax.rotLeft) + " mi)</strong>" : "rotate in " + num(ax.rotLeft) + " mi"));
+        return "<strong>" + name + ":</strong> " + parts.join(" · ");
+      }
+      var tireLbl = t.state === "over" ? "Replace now" : (t.state === "soon" ? "Due soon" : (t.state === "ok" ? "OK" : ""));
+      var tireTxt = (!t.front.last && !t.rear.last)
+        ? "Log a <strong>Tires</strong> entry (All 4, Front, or Rear) with odometer &amp; date to start tracking."
+        : axleLine("Front", t.front) + "<br>" + axleLine("Rear", t.rear);
+      var presetOpts = Object.keys(TIRE_PRESETS).map(function (k) { return '<option value="' + k + '"' + (t.vtype === k ? " selected" : "") + '>' + esc(TIRE_PRESETS[k].label) + '</option>'; }).join("");
+
+      var dmvTxt = !d.dueDate ? "Enter your actual California DMV expiration date below (alerts open 90 days before)."
+        : "Expires <strong>" + esc(d.dueDate) + "</strong> · " + (d.daysLeft < 0 ? "<strong>" + num(-d.daysLeft) + " days overdue</strong>" : (d.daysLeft <= 30 ? "<strong>" + num(d.daysLeft) + " days left</strong> (due soon)" : (d.daysLeft <= 90 ? "<strong>" + num(d.daysLeft) + " days left</strong> (90-day renewal window open)" : "<strong>" + num(d.daysLeft) + " days</strong> remaining")));
+
+      box.innerHTML =
+        '<div class="maint-item"><div class="maint-hd"><b>Oil change</b>' + chip(o.state, oilLbl) + '</div><div class="maint-meta">' + oilTxt + '<br><span style="opacity:.78">Set your own interval once — calculates from your first/latest Oil change entry.</span></div>' +
+        '<div class="maint-ctrl"><label for="oilmiin">Every mi:</label><input id="oilmiin" type="number" min="100" max="50000" value="' + o.every + '"><label for="oilmoin">mo:</label><input id="oilmoin" type="number" min="1" max="36" value="' + o.months + '"><button type="button" class="lnk" id="oilmosave">Save</button></div></div>' +
+        '<div class="maint-item"><div class="maint-hd"><b>Tires (Front / Rear)</b>' + chip(t.state, tireLbl) + '</div><div class="maint-meta">' + tireTxt + '</div>' +
+        '<div class="maint-ctrl"><label for="tirevt">Vehicle type:</label><select id="tirevt" style="flex:1;min-width:140px;height:38px;margin:0;padding:0 8px;font-size:13px;border-radius:10px">' + presetOpts + '</select></div>' +
+        '<div class="maint-ctrl"><label for="tireev">Replace mi:</label><input id="tireev" type="number" min="5000" max="150000" value="' + t.every + '"><label for="tireyr">yr:</label><input id="tireyr" type="number" min="1" max="15" value="' + t.years + '" style="max-width:58px"><label for="tirerot">Rot:</label><input id="tirerot" type="number" min="1000" max="30000" value="' + t.rotate + '"><button type="button" class="lnk" id="tiresave">Save</button></div>' +
+        '<div class="maint-meta" style="margin-top:6px;font-size:11px;opacity:.75">Offline presets only — actual tire life depends on brand, treadwear warranty &amp; driving conditions. Override anytime with your shop or tire warranty rating.</div></div>' +
+        '<div class="maint-item"><div class="maint-hd"><b>DMV Registration</b>' + chip(d.state === "none" ? null : d.state, d.label) + '</div><div class="maint-meta">' + dmvTxt + '</div>' +
+        '<div class="maint-ctrl"><input id="dmvdatein" type="date" value="' + esc(d.dueDate) + '" aria-label="DMV expiration date"><button type="button" class="lnk" id="dmvsave">Save</button>' + (d.dueDate ? '<button type="button" class="lnk" id="dmvrenew">Renewed (+1 yr)</button>' : '') + '</div></div>';
+
+      $("oilmosave").onclick = function () {
+        var mi = Math.round(parseFloat($("oilmiin").value)), m = Math.round(parseFloat($("oilmoin").value));
+        if (!(mi >= 100 && mi <= 50000)) { tell("Enter miles between 100 and 50,000."); return; }
+        if (!(m >= 1 && m <= 36)) { tell("Enter months between 1 and 36."); return; }
+        S.oil.every = mi; S.oil.months = m; log("Oil change interval set to " + num(mi) + " mi / " + m + " mo"); render(); tell("Saved ✓", true);
+      };
+      $("tirevt").onchange = function () {
+        var vt = this.value, p = TIRE_PRESETS[vt];
+        S.tires.vtype = vt;
+        if (p && p.every) { S.tires.every = p.every; S.tires.years = p.years; S.tires.rotate = p.rotate; }
+        log("Tire preset set to " + (p ? p.label : vt)); render(); tell("Preset applied ✓", true);
+      };
+      $("tiresave").onclick = function () {
+        var ev = Math.round(parseFloat($("tireev").value)), yr = Math.round(parseFloat($("tireyr").value)), rt = Math.round(parseFloat($("tirerot").value));
+        if (!(ev >= 5000 && ev <= 150000) || !(yr >= 1 && yr <= 15) || !(rt >= 1000 && rt <= 30000)) { tell("Check tire mileage/year intervals."); return; }
+        S.tires.vtype = "custom"; S.tires.every = ev; S.tires.years = yr; S.tires.rotate = rt; log("Tires custom interval set to " + num(ev) + " mi / " + yr + " yr / rotate " + num(rt) + " mi"); render(); tell("Saved ✓", true);
+      };
+      $("dmvsave").onclick = function () {
+        var dv = $("dmvdatein").value;
+        if (dv && !okDate(dv)) { tell("Enter a valid DMV due date."); return; }
+        S.dmv.dueDate = dv || ""; log(dv ? "DMV due date set to " + dv : "DMV due date cleared"); render(); tell("Saved ✓", true);
+      };
+      var rbtn = $("dmvrenew");
+      if (rbtn) rbtn.onclick = async function () {
+        var nxt = addYearsSafe(d.dueDate, 1);
+        if (!nxt) return;
+        if (await ask("Update DMV renewal due date to " + nxt + " (+1 year)?")) {
+          S.dmv.dueDate = nxt; log("DMV renewed; next due " + nxt); render(); tell("Updated to " + nxt + " ✓", true);
+        }
+      };
     }
     function renderOil() {
       var i = oilInfo(), sel = $("oilevery"), st = $("oilst"), bar = $("oilbar");
@@ -400,22 +690,21 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         if (bf) vals.push(bf.val);
       }
       var miles = vals.length >= 2 ? Math.round((Math.max.apply(null, vals) - Math.min.apply(null, vals)) * 100) / 100 : null;
-      var fl = S.entries.filter(function (e) { return e.amount < 0 && catKey(e.cat) === "Gas" && e.gal > 0 && odoOf(e); })
-        .map(function (e) { return { d: e.date, gal: e.gal, mi: odoOf(e).val }; })
-        .sort(function (a, b) { return a.d < b.d ? -1 : (a.d > b.d ? 1 : a.mi - b.mi); });
-      var floorF = pre && pre.length === 4 ? pre + "-01-01" : (pre ? pre + "-01" : null);
-      var inF = fl.filter(function (f) { return !pre || f.d.indexOf(pre) === 0; });
-      var gal = 0, gdC = 0, mpg = null;
+      var gal = 0, gdC = 0, mpg = null, mm = 0, mg = 0, prev = null, pend = 0;
       S.entries.forEach(function (e) {
         if (e.amount < 0 && catKey(e.cat) === "Gas" && e.gal > 0 && (!pre || e.date.indexOf(pre) === 0)) { gal += e.gal; gdC += -toCents(e.amount); }
       });
-      if (inF.length) {
-        var base = floorF ? fl.filter(function (f) { return f.d < floorF; }).pop() : null;
-        var first = base || inF[0], used = base ? inF : inF.slice(1), g = 0;
-        used.forEach(function (f) { g += f.gal; });
-        var m2 = inF[inF.length - 1].mi - first.mi;
-        if (g > 0 && m2 > 0) mpg = m2 / g;
-      }
+      /* MPG: only unbroken stretches. A fill-up missing gallons or odometer restarts the count. */
+      S.entries.filter(function (e) { return e.amount < 0 && catKey(e.cat) === "Gas"; })
+        .map(function (e) { var o = odoOf(e); return { d: e.date, g: e.gal || 0, mi: o ? o.val : null, id: e.id, part: e.part }; })
+        .sort(function (a, b) { return a.d < b.d ? -1 : (a.d > b.d ? 1 : (a.mi !== null && b.mi !== null ? a.mi - b.mi : a.id - b.id)); })
+        .forEach(function (f) {
+          if (!(f.g > 0) || (!f.part && f.mi === null)) { prev = null; pend = 0; return; }
+          if (f.part) { pend += f.g; return; }
+          if (prev !== null && f.mi > prev && (!pre || f.d.indexOf(pre) === 0)) { mm += f.mi - prev; mg += pend + f.g; }
+          prev = f.mi; pend = 0;
+        });
+      if (mg > 0) mpg = mm / mg;
       return { es: es, by: by, sp: fromCents(spC), dp: fromCents(dpC), gas: fromCents(gasC), fills: fills, miles: miles, spOp: fromCents(spOpC), spFx: fromCents(spFxC), gal: gal, ppg: gal > 0 ? (gdC / 100) / gal : null, mpg: mpg };
     }
 
@@ -431,6 +720,13 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       var s = {}; s[String(view.getFullYear())] = 1;
       S.entries.forEach(function (e) { if (e.date && e.date.length >= 4) s[e.date.slice(0, 4)] = 1; });
       return Object.keys(s).sort().reverse();
+    }
+    /* months to average over: from the first record of the year up to today */
+    function monthsIn(yr) {
+      var m = S.entries.filter(function (e) { return e.date.indexOf(yr) === 0; }).map(function (e) { return +e.date.slice(5, 7); });
+      if (!m.length) return 1;
+      var now = new Date(), last = String(now.getFullYear()) === yr ? now.getMonth() + 1 : 12;
+      return Math.max(1, Math.max(last, Math.max.apply(null, m)) - Math.min.apply(null, m) + 1);
     }
     function activePre() { return RMODE === "year" ? YR : S.view; }
     function pulseYearWindow() {
@@ -545,9 +841,9 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       function pv(x) { return "$" + x.toFixed(3); }
 
       if (isYr) {
-        if (k === "op") h += '<div class="pmrow">' + big("Operating", usd(st.spOp), "year total", "") + big("Monthly avg", usd(st.spOp / 12), "per month", "/mo") + '</div>';
-        else if (k === "fixed") h += '<div class="pmrow">' + big("Fixed", usd(st.spFx), "year total", "") + big("Monthly avg", usd(st.spFx / 12), "per month", "/mo") + '</div>';
-        else h += '<div class="pmrow">' + big("Total spent", usd(st.spOp + st.spFx), "op + fixed", "") + big("Op / Fixed", usd(st.spOp) + " / " + usd(st.spFx), "split", "") + '</div>';
+        if (k === "op") h += '<div class="pmrow">' + big("Operating", usd(st.spOp), "year total", "") + big("Monthly avg", usd(st.spOp / monthsIn(YR)), "per month", "/mo") + '</div>';
+        else if (k === "fixed") h += '<div class="pmrow">' + big("Fixed", usd(st.spFx), "year total", "") + big("Monthly avg", usd(st.spFx / monthsIn(YR)), "per month", "/mo") + '</div>';
+        else h += '<div class="pmrow">' + big("Total spent", usd(st.spOp + st.spFx), "op + fixed", "") + big("Op / Fixed", usd(st.spOp) + "<br>" + usd(st.spFx), "op, then fixed", "") + '</div>';
         h += svgYearWave(YR, k);
         var ty = k === "fixed" ? [["Fixed / mi", mi ? pv(st.spFx / mi) : D], ["Miles", st.miles !== null ? num(st.miles) : D], ["Fixed items", String(st.es.length)]] :
           (k === "op" ? [["Miles", st.miles !== null ? num(st.miles) : D], ["Op / mi", mi ? pv(st.spOp / mi) : D], ["Fill-ups", String(st.fills)], ["MPG", st.mpg !== null ? st.mpg.toFixed(1) : D], ["$/gal", st.ppg !== null ? "$" + st.ppg.toFixed(3) : D], ["Gallons", st.gal > 0 ? st.gal.toFixed(1) : D]] :
@@ -567,6 +863,21 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         if (k !== "fixed" && al.miles > 0) { h += '<div class="oilnote" style="margin:10px 0 0">All time: <b>' + pv(al.spOp / al.miles) + '</b>/mi operating · <b>' + num(al.miles) + '</b> mi</div>'; }
       }
 
+      var tc = taxCompare(pre);
+      var tWin = tc.winner === "mileage"
+        ? "Standard Mileage is " + usd(fromCents(tc.diffC)) + " higher"
+        : (tc.winner === "actual"
+          ? "Actual Expenses is " + usd(fromCents(tc.diffC)) + " higher"
+          : (tc.winner === "tie" ? "Both methods equal " + usd(fromCents(tc.actualC)) : ""));
+      h += '<div class="tax-card"><div class="tax-hd"><span>Tax Deduction Comparison (' + esc(tc.yrKey) + ')</span>' +
+        '<label class="tax-rate" for="taxratein">IRS $/mi <input id="taxratein" type="number" step="0.005" min="0.01" max="5" value="' + Math.round(tc.rate * 1000) / 1000 + '"></label></div>' +
+        '<div class="tax-grid">' +
+        '<div class="tax-box' + (tc.winner === "mileage" ? " win" : "") + '"><i>Standard Mileage</i><b>' + (tc.ok ? usd(fromCents(tc.stdC)) : "—") + '</b><small>' + (tc.ok ? num(tc.miles) + " mi × $" + tc.rate.toFixed(3) : "Need 2+ odometer readings") + '</small></div>' +
+        '<div class="tax-box' + (tc.winner === "actual" ? " win" : "") + '"><i>Actual Expenses</i><b>' + usd(fromCents(tc.actualC)) + '</b><small>Op ' + usd(fromCents(tc.actualOpC)) + " + Fixed " + usd(fromCents(tc.actualFxC)) + (tc.ticketC > 0 ? '<br><span style="color:#fb923c">Excluded ' + usd(fromCents(tc.ticketC)) + ' non-deductible Ticket(s)</span>' : '') + '</small></div>' +
+        '</div>' +
+        (tc.ok ? '<div class="tax-win">' + esc(tWin) + '</div>' : '<div class="tax-note" style="color:#fb923c">Save odometer readings on at least two entries in this period to compare Standard Mileage vs Actual Expenses.</div>') +
+        '<div class="tax-note">Estimate only — confirm current IRS rate and eligibility with your CPA/tax preparer.</div></div>';
+
       var keys = Object.keys(st.by).sort(function (a, b) { return st.by[b] - st.by[a]; });
       if (!keys.length) h += '<div style="color:var(--mut);font-size:14px;margin-top:10px">No ' + k + ' spending in this period.</div>';
       keys.forEach(function (q) {
@@ -574,6 +885,14 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         h += '<div class="bar"><div class="bh"><span><i style="background:' + c + '"></i>' + esc(q) + '</span><b>' + usd(st.by[q]) + (mi ? '<em>$' + (st.by[q] / mi).toFixed(3) + '/mi</em>' : '') + '</b></div><div class="bt"><div style="width:' + pc.toFixed(1) + '%;background:' + c + '"></div></div></div>';
       });
       $("repbody").innerHTML = h;
+      var tri = $("taxratein");
+      if (tri) tri.onchange = function () {
+        var v = parseFloat(this.value);
+        if (!(v > 0 && v <= 5)) { tell("Enter a valid IRS rate (e.g. 0.70)."); this.value = getIrsRate(tc.yrKey); return; }
+        S.tax = S.tax || { rates: {} };
+        S.tax.rates[tc.yrKey] = Math.round(v * 1000) / 1000;
+        save(); renderReport(); tell("IRS rate saved ✓", true);
+      };
 
       var pTag = isYr ? "Year " + YR : ml;
       $("xtag").textContent = pTag + " · " + k.toUpperCase();
@@ -628,7 +947,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         '<rect width="600" height="' + h + '" rx="28" fill="#f8fafc"/>' +
         '<rect x="16" y="16" width="568" height="98" rx="22" fill="' + hdrColor + '"/>' +
         '<text x="36" y="54" font-size="22" font-weight="700" fill="#fff">Vehicle Expenses — ' + esc(title) + '</text>' +
-        '<text x="36" y="82" font-size="13" fill="' + accent + '">' + esc(car().name) + ' · ' + esc(KL[k]) + ' · Period Total: ' + usd(st.sp) + '</text>' +
+        '<text x="36" y="82" font-size="13" fill="' + accent + '"' + ((car().name + KL[k] + usd(st.sp)).length > 62 ? ' textLength="528" lengthAdjust="spacingAndGlyphs"' : '') + '>' + esc(car().name) + ' · ' + esc(KL[k]) + ' · Period Total: ' + usd(st.sp) + '</text>' +
         (bars || '<text x="28" y="154" font-size="13" fill="#64748b">No spending in this period.</text>') + '</svg>';
       /* strip control characters: they make an SVG file unreadable */
       var img = new Image(), u = URL.createObjectURL(new Blob([svg.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "")], { type: "image/svg+xml" }));
@@ -779,6 +1098,15 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       });
 
       var chartEndY = drawPdfCharts(d, pre, kind, 164);
+      if (kind === "total") {
+        var tcPdf = taxCompare(pre);
+        if (tcPdf.ok) {
+          d.setFont("helvetica", "normal"); d.setFontSize(8); d.setTextColor(71, 85, 105);
+          var tNote = "Tax Est. (" + tcPdf.yrKey + ", $" + tcPdf.rate.toFixed(3) + "/mi): Mileage " + usd(fromCents(tcPdf.stdC)) + " vs Deductible Actual " + usd(fromCents(tcPdf.actualC)) + (tcPdf.ticketC > 0 ? " (excl. " + usd(fromCents(tcPdf.ticketC)) + " Ticket)" : "") + (tcPdf.winner === "mileage" ? " (Mileage +" + usd(fromCents(tcPdf.diffC)) + ")" : (tcPdf.winner === "actual" ? " (Actual +" + usd(fromCents(tcPdf.diffC)) + ")" : " (Tie)"));
+          d.text(tNote + " - estimate only, confirm with CPA.", M, chartEndY + 6);
+          chartEndY += 18;
+        }
+      }
 
       var rows = st.es
         .sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : a.id - b.id); })
@@ -829,6 +1157,19 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       }
       rows.push([], ["Category (" + kind.toUpperCase() + ")", label + " ($)", "All time ($)"]);
       Object.keys(Object.assign({}, a.by, b.by)).forEach(function (k) { rows.push([k, r2(a.by[k] || 0, 2), r2(b.by[k] || 0, 2)]); });
+      if (kind === "total") {
+        var tcX = taxCompare(pre);
+        rows.push([], ["Tax Deduction Estimate (" + tcX.yrKey + ")", "Value", "Note"]);
+        rows.push(["IRS Rate ($/mi)", tcX.rate, "Estimate only - confirm with CPA"]);
+        rows.push(["Deductible Actual Expenses ($)", r2(fromCents(tcX.actualC), 2), tcX.ticketC > 0 ? "Excludes deposits & $" + r2(fromCents(tcX.ticketC), 2) + " non-deductible Ticket(s)" : "Op + Fixed (excludes deposits)"]);
+        if (tcX.ticketC > 0) rows.push(["Excluded Non-Deductible Tickets ($)", r2(fromCents(tcX.ticketC), 2), "Included in spending totals, excluded from tax deduction"]);
+        if (tcX.ok) {
+          rows.push(["Standard Mileage ($)", r2(fromCents(tcX.stdC), 2), tcX.miles + " mi x $" + tcX.rate.toFixed(3)]);
+          rows.push(["Higher Method", tcX.winner === "mileage" ? "Standard Mileage" : (tcX.winner === "actual" ? "Actual Expenses" : "Tie"), "Diff: $" + r2(fromCents(tcX.diffC), 2)]);
+        } else {
+          rows.push(["Standard Mileage ($)", "", "Need 2+ odometer readings in period"]);
+        }
+      }
       return rows;
     }
 
@@ -904,7 +1245,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     function editEntry(e) {
       return new Promise(function (res) {
         var dep = e.amount >= 0, c = e.cat || "", sel = $("ec"), ed = $("ed");
-        var isOdoCat = !dep && (catKey(c) === "Gas" || catKey(c) === "Oil change");
+        var isOdoCat = !dep && (catKey(c) === "Gas" || catKey(c) === "Oil change" || catKey(c) === "Tires");
         var isGasCat = !dep && catKey(c) === "Gas";
         var o = odoOf(e);
         $("ea").value = Math.abs(e.amount);
@@ -925,11 +1266,15 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         $("em").value = o ? o.val : "";
         $("eg").style.display = isGasCat ? "block" : "none";
         $("eg").value = e.gal || "";
+        if ($("etpos")) { $("etpos").style.display = (!dep && catKey(c) === "Tires") ? "block" : "none"; $("etpos").value = e.tirePos || "all"; }
+        if ($("edmvwrap")) { $("edmvwrap").style.display = (!dep && catKey(c) === "Registration") ? "block" : "none"; $("edmv").value = e.dmvDue || (S.dmv && S.dmv.dueDate) || ""; }
 
         function syncEditFields() {
           var cv = sel.value;
           $("eo").style.display = (!dep && (cv === "Other" || cv === "Other fixed")) ? "block" : "none";
-          $("em").style.display = (!dep && (cv === "Gas" || cv === "Oil change")) ? "block" : "none";
+          $("em").style.display = (!dep && (cv === "Gas" || cv === "Oil change" || cv === "Tires")) ? "block" : "none";
+          if ($("etpos")) $("etpos").style.display = (!dep && cv === "Tires") ? "block" : "none";
+          if ($("edmvwrap")) $("edmvwrap").style.display = (!dep && cv === "Registration") ? "block" : "none";
           $("eg").style.display = (!dep && cv === "Gas") ? "block" : "none";
         }
         sel.onchange = syncEditFields;
@@ -947,7 +1292,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         function onKey(ev) { if (ev.key === "Escape") done(null); }
         ed.onclick = function (ev) { if (ev.target === ed) done(null); };
         document.addEventListener("keydown", onKey);
-        $("es").onclick = function () { done({ a: $("ea").value, d: $("ed_d").value, n: $("ed_n").value, c: sel.value, o: $("eo").value, m: $("em").value, g: $("eg").value }); };
+        $("es").onclick = function () { done({ a: $("ea").value, d: $("ed_d").value, n: $("ed_n").value, c: sel.value, o: $("eo").value, m: $("em").value, g: $("eg").value, dmv: $("edmv") ? $("edmv").value : "", tp: $("etpos") ? $("etpos").value : "all" }); };
         $("en").onclick = function () { done(null); };
       });
     }
@@ -967,10 +1312,13 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         if (extraDesc) queueTranslate(extraDesc);
         var ck = catKey(e.cat);
         var gv = parseFloat(r.g);
-        if (ck === "Gas" && gv > 0) e.gal = gv; else delete e.gal;
+        if (ck === "Gas" && gv > 0) e.gal = gv;
+      if (sign < 0 && $("cat").value === "Gas" && !$("fulltank").checked) e.part = true; else delete e.gal;
         var mv = parseFloat(r.m);
         S.odo = S.odo || [];
-        if ((ck === "Gas" || ck === "Oil change") && !isNaN(mv) && mv >= 0) {
+        if (ck === "Tires" && (r.tp === "all" || r.tp === "front" || r.tp === "rear")) e.tirePos = r.tp;
+        if (ck === "Registration" && r.dmv && okDate(r.dmv)) { e.dmvDue = r.dmv; S.dmv = S.dmv || { dueDate: "" }; S.dmv.dueDate = r.dmv; }
+        if ((ck === "Gas" || ck === "Oil change" || ck === "Tires") && !isNaN(mv) && mv >= 0) {
           var existing = odoOf(e);
           if (existing) { existing.val = mv; existing.date = e.date; existing.why = e.cat; }
           else { var o = { id: nextId(), date: e.date, val: mv, why: e.cat, at: stamp() }; S.odo.push(o); e.oid = o.id; }
@@ -992,7 +1340,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
         var c = toCents(e.amount);
         if (c >= 0) mdpC += c; else if (isFix(e.cat)) mfxC += c; else mspC += c;
         var o = odoOf(e);
-        var extra = (e.gal ? " · " + e.gal + " gal" : "") + (o ? " · " + num(o.val) + " mi" : "");
+        var extra = (e.gal ? " · " + e.gal + " gal" : "") + (e.part ? " (partial)" : "") + (o ? " · " + num(o.val) + " mi" : "");
         h += '<div class="it' + (e.amount < 0 && isFix(e.cat) ? ' fx' : '') + (e.amount >= 0 ? ' dp' : '') + '"><div>' + (e.amount >= 0 ? "+" : "") + money(e.amount) + '<small>' + (e.cat ? esc(e.cat) + " · " : "") + esc(e.date) + extra + (e.note ? " · " + esc(e.note) : "") + '</small></div><span><button type="button" aria-label="Edit" data-e="' + e.id + '"><svg class="ico ico-sm"><use href="#i-edit"/></svg></button><button type="button" aria-label="Delete" data-d="' + e.id + '"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></span></div>';
       });
       var sp = fromCents(spC), dp = fromCents(dpC), msp = fromCents(mspC), mdp = fromCents(mdpC), mfx = fromCents(mfxC), fxt = fromCents(fxtC), bal = fromCents(dpC + spC);
@@ -1001,7 +1349,7 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       $("rem").textContent = money(bal); $("rem").className = "big " + (bal < 0 ? "bad" : "ok");
       $("dep").textContent = "+" + money(dp); $("spent").textContent = money(sp); $("fxs").textContent = money(fxt); $("cnt").textContent = S.entries.length;
       $("mdep").textContent = "+" + money(mdp); $("msp").textContent = money(msp) + (mfx ? " · Fixed " + money(mfx) : "");
-      renderCars(); renderOil(); renderReport();
+      renderCars(); renderOil(); renderMaint(); renderChangelog(); renderReport();
       $("logl").innerHTML = S.log.map(function (x, i) { return '<div class="lg" style="display:flex;justify-content:space-between;align-items:center"><div>' + esc(x.m) + '<small>' + esc(x.t) + '</small></div><button type="button" class="lnk" data-l="' + i + '" style="padding:6px 10px"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></div>'; }).join("") || '<div style="color:var(--mut);font-size:14px">Nothing yet.</div>';
     }
 
@@ -1036,7 +1384,17 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
     $("rnext").onclick = function () { stepMonth(1); };
     $("bm").onclick = function () { sign = -1; $("cat").style.display = "block"; syncAdd(); $("bm").className = "on m"; $("bp").className = "p"; };
     $("bp").onclick = function () { sign = 1; $("cat").style.display = "none"; syncAdd(); $("bp").className = "on p"; $("bm").className = ""; };
-    function syncAdd() { var v = $("cat").value; $("cato").style.display = (sign < 0 && (v === "Other" || v === "Other fixed")) ? "block" : "none"; $("mil").style.display = (sign < 0 && (v === "Gas" || v === "Oil change")) ? "block" : "none"; $("gal").style.display = (sign < 0 && v === "Gas") ? "block" : "none"; $("fxhint").style.display = (sign < 0 && isFix(v)) ? "block" : "none"; }
+    function syncAdd() {
+      var v = $("cat").value, isTire = sign < 0 && v === "Tires", isReg = sign < 0 && v === "Registration";
+      $("cato").style.display = (sign < 0 && (v === "Other" || v === "Other fixed")) ? "block" : "none";
+      $("mil").style.display = (sign < 0 && (v === "Gas" || v === "Oil change" || v === "Tires")) ? "block" : "none";
+      $("mil").classList.toggle("mil-focus", isTire);
+      if ($("tirewrap")) $("tirewrap").style.display = isTire ? "block" : "none";
+      $("gal").style.display = (sign < 0 && v === "Gas") ? "block" : "none";
+      if ($("dmvwrap")) $("dmvwrap").style.display = isReg ? "block" : "none";
+      if ($("dmvdue") && isReg && !$("dmvdue").value && S.dmv && S.dmv.dueDate) $("dmvdue").value = S.dmv.dueDate;
+      $("fxhint").style.display = (sign < 0 && isFix(v)) ? "block" : "none";
+    }
     $("cat").onchange = syncAdd;
     fillCats();
     syncAdd();
@@ -1053,9 +1411,27 @@ function needXlsx() { return loadScript("vendor/xlsx.full.min.js"); }
       if (noteVal) queueTranslate(noteVal);
       if (sign < 0 && ($("cat").value === "Other" || $("cat").value === "Other fixed") && extraDesc) queueTranslate(extraDesc);
       var gv = parseFloat($("gal").value); if (sign < 0 && $("cat").value === "Gas" && gv > 0) e.gal = gv;
-      var mv = parseFloat($("mil").value); if (sign < 0 && ($("cat").value === "Gas" || $("cat").value === "Oil change") && !isNaN(mv) && mv >= 0) { S.odo = S.odo || []; var o = { id: Math.max(nextId(), e.id + 1), date: e.date, val: mv, why: e.cat, at: stamp() }; S.odo.push(o); e.oid = o.id; }
+      var cvAdd = $("cat").value;
+      var mv = parseFloat($("mil").value);
+      if (sign < 0 && cvAdd === "Tires" && $("tirepos")) e.tirePos = $("tirepos").value || "all";
+      if (sign < 0 && (cvAdd === "Gas" || cvAdd === "Oil change" || cvAdd === "Tires") && !isNaN(mv) && mv >= 0) { S.odo = S.odo || []; var o = { id: Math.max(nextId(), e.id + 1), date: e.date, val: mv, why: e.cat, at: stamp() }; S.odo.push(o); e.oid = o.id; }
+      if (sign < 0 && cvAdd === "Registration" && $("dmvdue") && okDate($("dmvdue").value)) {
+        var enteredDue = $("dmvdue").value;
+        e.dmvDue = enteredDue;
+        S.dmv = S.dmv || { dueDate: "" };
+        S.dmv.dueDate = enteredDue;
+        var daysToDue = dayDiff(e.date, enteredDue);
+        if (daysToDue <= 90) {
+          var nextYrDue = addYearsSafe(enteredDue, 1);
+          setTimeout(async function () {
+            if (await ask("Registration logged! Advance DMV due date to " + nextYrDue + " (+1 year)?")) {
+              S.dmv.dueDate = nextYrDue; log("DMV rolled forward to " + nextYrDue); render(); tell("Next DMV due: " + nextYrDue, true);
+            }
+          }, 150);
+        }
+      }
       S.entries.push(e); log("Added " + fmtc(e.cat) + money(e.amount) + " on " + e.date);
-      $("amt").value = ""; $("note").value = ""; $("cato").value = ""; $("mil").value = ""; $("gal").value = "";
+      $("amt").value = ""; $("note").value = ""; $("cato").value = ""; $("mil").value = ""; $("gal").value = ""; $("fulltank").checked = true; if ($("dmvdue")) $("dmvdue").value = "";
       var d = new Date(e.date + "T00:00:00"); view = new Date(d.getFullYear(), d.getMonth(), 1); YR = String(d.getFullYear()); render(); if (OK) tell("Added ✓", true);
     };
     $("list").onclick = async function (ev) {

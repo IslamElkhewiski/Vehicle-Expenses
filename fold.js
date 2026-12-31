@@ -20,8 +20,26 @@
   h.className = "sec"; h.innerHTML = "<h2>Add entry</h2>"; add.insertBefore(h, add.firstChild);
   fold("car", $("carsel").closest(".card"));
   fold("oil", $("oilcard"));
+  if ($("maintcard")) fold("maint", $("maintcard"));
+  if ($("changelogcard")) fold("changelog", $("changelogcard"));
   fold("add", add);
   $("list").style.display = "block";
   fold("records", $("list").closest(".card"), $("rtog"));
   $("reptog").classList.add("fold-btn");
+})();
+
+/* Shrink long numbers so they stay inside their boxes. View only. */
+(function () {
+  var Q = ".big,.pm b,.tile b,.sp-pill b,.tax-box b,.oil-big", t;
+  function fit() {
+    document.querySelectorAll(Q).forEach(function (e) {
+      e.style.fontSize = ""; if (!e.clientWidth) return;
+      var s = parseFloat(getComputedStyle(e).fontSize);
+      while (e.scrollWidth > e.clientWidth && s > 8) { s -= .5; e.style.fontSize = s + "px"; }
+    });
+  }
+  function later() { cancelAnimationFrame(t); t = requestAnimationFrame(fit); }
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true, characterData: true });
+  if (window.ResizeObserver) new ResizeObserver(later).observe(document.body);
+  later();
 })();

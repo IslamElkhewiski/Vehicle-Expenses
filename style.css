@@ -1215,3 +1215,54 @@ body{min-height:100dvh;max-width:480px;background:radial-gradient(520px 380px at
 .oil-st{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:0 12px;border:1px solid currentColor;border-radius:999px;font:700 12px/1 system-ui,sans-serif;white-space:nowrap;flex-shrink:0}
 .oil-st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
 .oil-st:empty{display:none}
+
+/* Maintenance & DMV alerts */
+.maint-item{background:var(--fld);border:1px solid var(--ln);border-radius:16px;padding:12px;margin-bottom:10px}
+.maint-item:last-child{margin-bottom:0}
+.maint-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.maint-hd b{font-size:14px}
+.maint-meta{font-size:12.5px;color:var(--mut);line-height:1.45}
+.maint-meta strong{color:var(--tx)}
+.maint-ctrl{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+.maint-ctrl label{font-size:12px;color:var(--mut);white-space:nowrap}
+.maint-ctrl input{height:38px;font-size:14px;margin:0;padding:0 10px;border-radius:10px;flex:1;min-width:90px}
+.maint-ctrl .lnk{padding:7px 12px;font-size:12.5px}
+.mil-focus{border-color:#ea580c!important;box-shadow:0 0 0 3px rgba(234,88,12,.22)!important}
+
+/* Tax deduction comparison block */
+.tax-card{margin:12px 0 4px;padding:12px;border-radius:20px;background:var(--fld);border:1px solid rgba(16,185,129,.28)}
+.tax-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.tax-hd span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)}
+.tax-rate{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
+.tax-rate input{width:78px;height:32px;margin:0;padding:0 8px;border-radius:10px;font-size:13px;text-align:center}
+.tax-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (max-width:360px){.tax-grid{grid-template-columns:1fr}}
+.tax-box{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:10px;min-width:0}
+.tax-box.win{border-color:rgba(94,228,165,.55);background:linear-gradient(145deg,rgba(16,185,129,.12),rgba(24,20,28,.95))}
+.tax-box i{display:block;font-style:normal;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.tax-box b{display:block;margin-top:4px;font-size:clamp(14px,4.2vw,19px);letter-spacing:-.02em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tax-box small{display:block;margin-top:3px;font-size:11px;color:var(--mut);line-height:1.35}
+.tax-win{margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(16,185,129,.12);border:1px solid rgba(94,228,165,.32);color:#5ee4a5;font-size:12.5px;font-weight:600;text-align:center;line-height:1.4}
+.tax-note{margin-top:7px;font-size:11px;color:var(--mut);text-align:center;line-height:1.35}
+
+/* App version badge & changelog */
+.ver-badge{display:inline-flex;align-items:center;vertical-align:middle;margin-left:6px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.04em;color:#f5b5c5;background:rgba(180,35,79,.22);border:1px solid rgba(240,150,170,.38);white-space:nowrap}
+.cl-ver{padding:8px 0;border-top:1px solid var(--ln)}
+.cl-ver:first-child{border-top:0;padding-top:2px}
+.cl-hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
+.cl-hd b{font-size:13.5px;color:var(--tx)}
+.cl-hd small{font-size:11px;color:var(--mut)}
+.cl-ver ul{margin:0;padding-left:16px;color:var(--mut);font-size:12.5px;line-height:1.5}
+.cl-ver li{margin:2px 0}
+
+/* Guide PDF & language toggle bar */
+.hactions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.hactions .lnk{flex:1;min-width:100px;justify-content:center;font-size:12.5px;padding:7px 10px}
+.hactions .lnk.on{background:linear-gradient(135deg,#9f1239,#4c0519);border-color:rgba(240,150,170,.45);color:#fff}
+
+/* long numbers: one line, never cut */
+.big,.pm b,.tile b,.sp-pill b,.tax-box b,.oil-big{white-space:nowrap;overflow:hidden;overflow-wrap:normal;max-width:100%}
+.pm small{white-space:normal}
+.hero .row b,.row b{white-space:nowrap}
+.row{flex-wrap:wrap}.fold>.sec{flex-wrap:wrap}
+@media (max-width:360px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}

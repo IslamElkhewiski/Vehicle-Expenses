@@ -13,7 +13,7 @@
         else if (!e.onclick && !e.onchange) bad.push("button not working: " + id);
       });
       /* calculation rules with known answers */
-      if (catKey("Other fixed: x") !== "Other fixed" || !isFix("Insurance") || isFix("Gas") || money(-1234.5) !== "\u2212$1,234.50" || money(-0.001) !== "$0.00" || okDate("2026-02-31") || !okDate("2024-02-29") || okDate("2025-02-29")) bad.push("calculation rules");
+      if (catKey("Other fixed: x") !== "Other fixed" || catKey("Tires") !== "Tires" || !isFix("Insurance") || isFix("Gas") || money(-1234.5) !== "\u2212$1,234.50" || money(-0.001) !== "$0.00" || okDate("2026-02-31") || !okDate("2024-02-29") || okDate("2025-02-29") || addYearsSafe("2024-02-29", 1) !== "2025-02-28" || typeof APP_VERSION !== "string") bad.push("calculation rules");
       /* every car: independent totals must match the report engine */
       var keep = S;
       try {
@@ -35,6 +35,10 @@
             for (var m = 1; m <= 12; m++) mSum += cents(stats(yr + "-" + String(m).padStart(2, "0"), "total").sp);
             if (mSum !== cents(ySt.sp)) bad.push("yearly reconciliation mismatch: " + yr + " (" + c.name + ")");
           });
+          if (S.dmv && S.dmv.dueDate && !okDate(S.dmv.dueDate)) bad.push("bad DMV due date (" + c.name + ")");
+          var tcH = taxCompare(null);
+          if ((tcH.actualC + tcH.ticketC) !== (op + fx) || tcH.grossActualC !== (op + fx)) bad.push("tax actual mismatch: " + c.name);
+          if (tcH.ok && tcH.diffC !== Math.abs(tcH.stdC - tcH.actualC)) bad.push("tax diff mismatch: " + c.name);
           if (c.d === keep && $("rem").textContent !== money((dp - op) / 100 || 0)) bad.push("balance on screen is wrong");
         });
       } finally { S = keep; }

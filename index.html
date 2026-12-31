@@ -22,6 +22,7 @@
   <script src="app.js" defer></script>
   <script src="extra.js" defer></script>
   <script src="fold.js" defer></script>
+  <script src="plus.js" defer></script>
   <script src="health.js" defer></script>
 </head>
 
@@ -68,7 +69,7 @@
         <use href="#i-car" />
       </svg></div>
     <div>
-      <h1>Vehicle expenses</h1>
+      <h1>Vehicle expenses <span class="ver-badge" id="appver">v20</span></h1>
       <p id="carname">Fuel, upkeep and balance</p>
     </div>
   </header>
@@ -121,6 +122,13 @@
       synthetic 7,500–10,000 mi. Your owner's manual has the exact number for your car.</div>
   </div>
 
+  <div class="card" id="maintcard">
+    <div class="sec">
+      <h2>Maintenance &amp; DMV</h2><span class="oil-st" id="maintst"></span>
+    </div>
+    <div id="maintbody"></div>
+  </div>
+
   <div class="card">
     <div class="seg"><button type="button" id="bm" class="on m">− Withdraw</button><button type="button" id="bp" class="p">+ Deposit</button></div>
     <input id="amt" type="number" inputmode="decimal" step="0.01" placeholder="Amount">
@@ -129,8 +137,10 @@
       style="display:none">
     <div id="fxhint" style="display:none;font-size:13px;color:var(--mut);margin:-2px 0 10px;text-align:center">Fixed
       expenses are not deducted from your balance.</div>
+    <div id="tirewrap" style="display:none"><div id="tirehint" style="font-size:12.5px;color:#fb923c;margin:-2px 0 6px;text-align:center">Enter your current odometer reading to track tire life &amp; rotation.</div><select id="tirepos" aria-label="Tire position"><option value="all">All 4 tires</option><option value="front">Front tires only</option><option value="rear">Rear tires only</option></select></div>
     <input id="mil" type="number" inputmode="decimal" placeholder="Odometer reading (miles)">
     <input id="gal" type="number" inputmode="decimal" step="0.001" placeholder="Gallons (optional)">
+    <div id="dmvwrap" style="display:none"><div style="font-size:12.5px;color:var(--mut);margin:-2px 0 4px;text-align:center">DMV renewal due / expiration date (90-day CA window)</div><input id="dmvdue" type="date" aria-label="DMV renewal due date"></div>
     <input id="date" type="date">
     <input id="note" type="text" maxlength="120" placeholder="Note (optional)">
     <button type="button" class="go" id="add">Add</button>
@@ -240,6 +250,13 @@
   <div id="msg" style="text-align:center;font-size:14px;color:var(--bad);padding:4px 0" role="status" aria-live="polite"></div>
   <div id="sv" style="text-align:center;color:var(--mut);font-size:13px;padding:6px 0 16px"></div>
 
+  <div class="card" id="changelogcard">
+    <div class="sec">
+      <h2>What's new</h2><span class="ver-badge" id="clver">v20 · 30 Dec 2026</span>
+    </div>
+    <div id="changelogbody"></div>
+  </div>
+
   <footer style="background:#000;border-radius:18px;padding:18px 12px;margin:0 0 16px;text-align:center">
     <img src="icons/blackstone.webp" width="130" height="130" alt="Black Stone logo" style="display:block;margin:0 auto 10px">
     <div style="color:#d4b878;font-size:15px">Designed &amp; developed by <b>Black Stone</b></div>
@@ -257,6 +274,8 @@
       <input id="eo" type="text" maxlength="60" placeholder="What is it?" style="display:none">
       <input id="em" type="number" inputmode="decimal" placeholder="Odometer reading (miles)" style="display:none">
       <input id="eg" type="number" inputmode="decimal" step="0.001" placeholder="Gallons (optional)" style="display:none">
+      <select id="etpos" aria-label="Tire position" style="display:none"><option value="all">All 4 tires</option><option value="front">Front tires only</option><option value="rear">Rear tires only</option></select>
+      <div id="edmvwrap" style="display:none"><div style="font-size:12px;color:var(--mut);margin:-2px 0 4px">DMV renewal due date</div><input id="edmv" type="date"></div>
       <div style="display:flex;gap:8px">
         <button type="button" class="go" id="en" style="flex:1;background:var(--mut)">Cancel</button>
         <button type="button" class="go" id="es" style="flex:1">Save</button>
